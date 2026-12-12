@@ -34,7 +34,7 @@ alter table public.per_metric_exports enable row level security;
 alter table public.per_admins enable row level security;
 revoke all on public.per_metric_users, public.per_metric_exports, public.per_admins from anon, authenticated;
 
-create or replace function public.per_register_user()
+create or replace function public.professional_report_register_user()
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode = '28000'; end if;
@@ -42,7 +42,7 @@ begin
 end;
 $$;
 
-create or replace function public.per_record_export(p_kind text, p_event_id uuid)
+create or replace function public.professional_report_record_export(p_kind text, p_event_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode = '28000'; end if;
@@ -54,7 +54,7 @@ begin
 end;
 $$;
 
-create or replace function public.per_get_admin_stats()
+create or replace function public.professional_report_get_admin_stats()
 returns table(users_count bigint, exports_count bigint)
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -67,12 +67,12 @@ begin
 end;
 $$;
 
-revoke all on function public.per_register_user() from public;
-revoke all on function public.per_record_export(text, uuid) from public;
-revoke all on function public.per_get_admin_stats() from public;
-grant execute on function public.per_register_user() to authenticated;
-grant execute on function public.per_record_export(text, uuid) to authenticated;
-grant execute on function public.per_get_admin_stats() to authenticated;
+revoke all on function public.professional_report_register_user() from public;
+revoke all on function public.professional_report_record_export(text, uuid) from public;
+revoke all on function public.professional_report_get_admin_stats() from public;
+grant execute on function public.professional_report_register_user() to authenticated;
+grant execute on function public.professional_report_record_export(text, uuid) to authenticated;
+grant execute on function public.professional_report_get_admin_stats() to authenticated;
 
 -- After the first administrator signs in, grant access to aggregate counts only:
 -- insert into public.per_admins(user_id) values ('SUPABASE_AUTH_USER_UUID');
