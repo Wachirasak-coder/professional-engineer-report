@@ -6,3 +6,15 @@
 .writing-guide dd { margin: .25rem 0 0; line-height: 1.65; }
 .writing-example { background: #eef8f5; border-left: 3px solid #45a89c; border-radius: .3rem; padding: .8rem 1rem; }
 .work-type-definition { color: #4e6b6a; font-size: 12px; line-height: 1.6; margin: -8px 4px 16px; }
+.work-type-picker { display: grid; gap: 14px; }
+.work-type-picker strong { color: #31575d; font-size: 14px; }
+.work-type-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.work-type-chip { border: 1px solid #b6dfe5; border-radius: 12px; background: #fff; color: #17677d; padding: 9px 15px; font: inherit; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.work-type-chip:hover { background: #f0fafb; border-color: #65c3d0; }
+.work-type-chip.selected { background: #e6f7f6; border-color: #0b9e9b; color: #087d7a; box-shadow: inset 0 0 0 1px #0b9e9b; }
+.work-type-chip:focus-visible { outline: 3px solid #7bd4da; outline-offset: 2px; }
+.writing-insert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px !important; }
+.writing-insert-actions button { border: 1px solid #a8d9d3; border-radius: 7px; background: #fff; color: #17675f; padding: 6px 10px; font: inherit; cursor: pointer; }
+.writing-insert-actions button:hover:not(:disabled) { background: #eaf8f5; }
+.writing-insert-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.writing-insert-actions small { flex-basis: 100%; color: #6c898a; font-size: 12px; }
