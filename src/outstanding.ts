@@ -17,9 +17,24 @@ export const OUTSTANDING_SECTIONS = [
   {key:'references',title:'เอกสารอ้างอิง',pages:1,guide:`ระบุชื่อ ปี ฉบับ และเลขข้อที่ใช้จริง เช่น ${STANDARD}`},
 ] as const;
 export type OutstandingKey = typeof OUTSTANDING_SECTIONS[number]['key'];
+export const SECTION_PROMPTS: Record<OutstandingKey, string[]> = {
+  preface:['วัตถุประสงค์และระดับที่ขอเลื่อน','ภาพรวมผลงานและความสำคัญ','บทบาทและความสามารถที่แสดง'],
+  acknowledgements:['ผู้สนับสนุนและการอนุเคราะห์ข้อมูล'],
+  introduction:['ความเป็นมาและความสำคัญของโครงการ','ข้อมูลโครงการ สถานที่ ขนาด และระยะเวลา','ระบบไฟฟ้าและขอบเขตโครงการ','ตำแหน่ง อำนาจหน้าที่และการมีส่วนร่วมบริหาร'],
+  scope:['สภาพปัญหาและสาเหตุเบื้องต้น','ขอบเขตงานที่รับผิดชอบ','เงื่อนไขและข้อจำกัด','ตัวแปรและข้อมูลที่ใช้วิเคราะห์'],
+  objectives:['วัตถุประสงค์ของงาน','เป้าหมายเชิงปริมาณและเกณฑ์ยอมรับ','ขอบเขตการประเมินความสำเร็จ'],
+  sources:['เอกสารและแหล่งข้อมูล','วิธีสำรวจ ตรวจสอบ และยืนยันปัญหา','ผลการสืบค้นและข้อมูลนำเข้า','ข้อสมมติและข้อจำกัดของข้อมูล'],
+  principles:['หลักการและทฤษฎีที่ใช้','มาตรฐานและข้อกำหนดที่เกี่ยวข้อง','ทางเลือกและการเปรียบเทียบ','วิธีคำนวณ ตัวแปร และสมมติฐาน','เหตุผลในการเลือกแนวทาง'],
+  implementation:['แผนงานและลำดับการดำเนินการ','บทบาทและงานที่ดำเนินการด้วยตนเอง','การประสานงานและการตัดสินใจ','การควบคุมคุณภาพและความปลอดภัย'],
+  results:['องค์ประกอบและเงื่อนไขการคำนวณ','สูตร แทนค่า และผลลัพธ์พร้อมหน่วย','ผลการดำเนินงานและผลทดสอบ','หลักฐานและข้อจำกัดของผลลัพธ์'],
+  impact:['วิธีประเมินและเกณฑ์เปรียบเทียบ','ผลเทียบกับเป้าหมาย','ผลกระทบต่อความปลอดภัย สังคม และสิ่งแวดล้อม','การตัดสินใจและแนวทางปรับปรุง'],
+  conclusion:['สรุปองค์ความรู้และบทบาทวิศวกร','ผลสำเร็จและจุดเด่นที่มีหลักฐาน','ปัญหา อุปสรรค และวิธีแก้ไข','บทเรียนและข้อเสนอแนะ'],
+  references:['มาตรฐานและข้อกำหนดที่ใช้','เอกสารโครงการ แบบ และแหล่งข้อมูล','หนังสือ คู่มือ และเอกสารวิชาการ'],
+};
+export const promptKey=(section:OutstandingKey,index:number)=>`${section}__${index}`;
 export const createOutstanding = ():OutstandingReport => ({id:crypto.randomUUID(),workId:'',sections:{},evidence:'',checkedPageCount:0,updatedAt:new Date().toISOString()});
-export const reportTextLength = (report:OutstandingReport) => OUTSTANDING_SECTIONS.reduce((sum,section)=>sum+(report.sections[section.key]||'').trim().length,0)+(report.evidence||'').trim().length;
-export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTIONS.filter(section=>section.key==='acknowledgements'||(report.sections[section.key]||'').trim().length>=150).length;
+export const reportTextLength = (report:OutstandingReport) => Object.values(report.sections).reduce((sum,value)=>sum+(value||'').trim().length,0)+(report.evidence||'').trim().length;
+export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTIONS.filter(section=>section.key==='acknowledgements'||(report.sections[section.key]||'').trim().length>=150||SECTION_PROMPTS[section.key].every((_,i)=>(report.sections[promptKey(section.key,i)]||'').trim().length>0)).length;
 
 const run=(text:string,bold=false,size=32)=>new TextRun({text,font:'TH Sarabun New',size,bold});
 const para=(text:string,bold=false)=>new Paragraph({spacing:{after:160},children:[run(text||'[กรอกข้อมูล]',bold)]});
@@ -34,7 +49,7 @@ export async function exportOutstanding(report:OutstandingReport,work:Work|undef
     new Paragraph({alignment:AlignmentType.CENTER,children:[run(`เลขใบอนุญาต: ${profile.license||'[เลขใบอนุญาต]'}`,false,32)]}),
   ];
   OUTSTANDING_SECTIONS.forEach((section)=>{
-    if(section.key==='acknowledgements'&&!(report.sections.acknowledgements||'').trim()) return;
+    if(section.key==='acknowledgements'&&!(report.sections.acknowledgements||'').trim()&&!SECTION_PROMPTS.acknowledgements.some((_,i)=>(report.sections[promptKey('acknowledgements',i)]||'').trim())) return;
     if(section.key==='introduction') {
       children.push(new Paragraph({pageBreakBefore:true,spacing:{after:260},children:[run('สารบัญ',true,36)]}));
       children.push(new TableOfContents('สารบัญ', {hyperlink:true,headingStyleRange:'1-2'}));
@@ -43,7 +58,12 @@ export async function exportOutstanding(report:OutstandingReport,work:Work|undef
     const content=(report.sections[section.key]||'').trim();
     if(section.key==='introduction') children.push(para(`โครงการ: ${project} | เจ้าของโครงการ: ${work?.client||'[กรอกข้อมูล]'} | สถานที่: ${work?.location||'[กรอกข้อมูล]'} | ช่วงเวลา: ${work?.period||'[กรอกข้อมูล]'}`));
     if(content) content.split(/\n\s*\n/).forEach(part=>children.push(para(part)));
-    else children.push(para(`[กรอกข้อมูล: ${section.guide}]`));
+    SECTION_PROMPTS[section.key].forEach((label,i)=>{
+      const value=(report.sections[promptKey(section.key,i)]||'').trim();
+      children.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:200,after:120},children:[run(label,true,32)]}));
+      if(value) value.split(/\n\s*\n/).forEach(part=>children.push(para(part)));
+      else children.push(para(`[กรอกข้อมูล: ${label}]`));
+    });
   });
   children.push(heading('ภาคผนวก: ทะเบียนหลักฐาน'));
   const evidence=(report.evidence||'').trim();
