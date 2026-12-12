@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, BriefcaseBusiness, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardList, Download, FileText, GraduationCap, LayoutDashboard, LogIn, LogOut, Menu, Plus, Save, ShieldCheck, Sparkles, Trash2, UserRound, X } from 'lucide-react';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableCell, TableRow, WidthType } from 'docx';
 import type { User } from 'firebase/auth';
@@ -7,6 +7,8 @@ import { emptyReport, emptyWork, LEVELS, requiresStatement, type Level, type Pro
 import { OutstandingPage } from './OutstandingPage';
 import { completedSections } from './outstanding';
 import { AdminPage } from './AdminPage';
+import { VaultGate } from './VaultGate';
+import { encryptReport, type CloudReport, type VaultKey } from './vault';
 import './access.css';
 
 type Page = 'overview' | 'profile' | 'works' | 'outstanding' | 'statement' | 'export';
@@ -35,6 +37,10 @@ async function exportWord(report:Report, section:'profile'|'works'|'statement'|'
 }
 export function App() {
   const [report,setReport]=useState<Report>(()=>demoMode?readLocal():emptyReport()); const [page,setPage]=useState<Page>('overview'); const [selectedWork,setSelectedWork]=useState<string|null>(null); const [user,setUser]=useState<User|null>(null); const [authReady,setAuthReady]=useState(!cloudEnabled); const [cloudLoaded,setCloudLoaded]=useState(false); const [status,setStatus]=useState(demoMode?'โหมดทดสอบในเครื่อง':'กำลังตรวจสอบบัญชี'); const [menuOpen,setMenuOpen]=useState(false);
+  const [savedCloud,setSavedCloud]=useState<CloudReport|null>(null);
+  const [recordReady,setRecordReady]=useState(false);
+  const [vault,setVault]=useState<VaultKey|null>(null);
+  const saveQueue=useRef<Promise<void>>(Promise.resolve());
   const update=(patch:Partial<Report>)=>setReport(prev=>({...prev,...patch,updatedAt:new Date().toISOString()}));
   useEffect(()=>{if(demoMode)localStorage.setItem(STORAGE,JSON.stringify(report));},[report]);
   useEffect(()=>{
@@ -44,6 +50,9 @@ export function App() {
       const request=++generation;
       setCloudLoaded(false);
       setReport(emptyReport());
+      setVault(null);
+      setSavedCloud(null);
+      setRecordReady(false);
       setUser(next);
       setAuthReady(true);
       if(!next){setStatus('เข้าสู่ระบบด้วย Google เพื่อใช้งาน');return;}
@@ -53,16 +62,27 @@ export function App() {
       try{
         const saved=await loadCloud(next.uid);
         if(request!==generation)return;
-        setReport(saved?{...saved,histories:saved.histories||[],outstandingReports:saved.outstandingReports||[]}:emptyReport());
-        setCloudLoaded(true);
-        setStatus('เชื่อมต่อบัญชีแล้ว');
+        setSavedCloud(saved);
+        setRecordReady(true);
+        setStatus('โหลดข้อมูลเข้ารหัสแล้ว');
       }catch{
         if(request===generation)setStatus('โหลดเอกสารไม่สำเร็จ กรุณาลองใหม่');
       }
     });
     return()=>{generation++;unsubscribe();};
   },[]);
-  useEffect(()=>{if(!user||!cloudLoaded||adminRoute)return; const uid=user.uid;const timer=setTimeout(async()=>{try{await saveCloud(uid,report);setStatus('บันทึกบนคลาวด์แล้ว');}catch{setStatus('บันทึกบนคลาวด์ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ');}},900);return()=>clearTimeout(timer);},[report,user,cloudLoaded]);
+  useEffect(()=>{
+    if(!user||!cloudLoaded||!vault||adminRoute)return;
+    const uid=user.uid;
+    const timer=setTimeout(()=>{
+      saveQueue.current=saveQueue.current.catch(()=>{}).then(async()=>{
+        const encrypted=await encryptReport(report,vault,uid);
+        await saveCloud(uid,encrypted);
+        setStatus('บันทึกข้อมูลเข้ารหัสบนคลาวด์แล้ว');
+      }).catch(()=>setStatus('บันทึกข้อมูลเข้ารหัสไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ'));
+    },900);
+    return()=>clearTimeout(timer);
+  },[report,user,cloudLoaded,vault]);
   const validWorks=report.works.filter(w=>w.title.trim()&&w.role.trim()&&w.scope.trim());
   const selectedOutstandingWorks=new Set(report.outstandingReports.map(item=>item.workId).filter(Boolean));
   const profileDone=Boolean(report.profile.name.trim()&&report.profile.license.trim()&&report.profile.education.trim()&&report.profile.experience.trim());
@@ -81,7 +101,8 @@ export function App() {
   if(cloudEnabled&&!authReady)return <main className="access-page"><div className="access-card"><p>กำลังตรวจสอบบัญชี Google…</p></div></main>;
   if(cloudEnabled&&!user)return <main className="access-page"><div className="access-card"><div className="kicker">ELECTRICALENGINEERNO.1</div><h1>วิศวกรพร้อม</h1><p>เข้าสู่ระบบด้วย Google เพื่อจัดทำเอกสารของคุณโดยไม่มีค่าใช้จ่าย เอกสารแต่ละบัญชีแยกจากกัน</p><button className="primary" onClick={signIn}><LogIn size={18}/> เข้าสู่ระบบ Google</button>{status!=='เข้าสู่ระบบด้วย Google เพื่อใช้งาน'&&<p className="access-error" role="alert">{status}</p>}</div></main>;
   if(cloudEnabled&&adminRoute)return <AdminPage user={user!}/>;
-  if(cloudEnabled&&!cloudLoaded)return <main className="access-page"><div className="access-card"><h1>กำลังเปิดเอกสาร</h1><p>{status}</p>{status.startsWith('โหลดเอกสารไม่สำเร็จ')&&<button className="secondary" onClick={()=>window.location.reload()}>ลองใหม่</button>}</div></main>;
+  if(cloudEnabled&&!recordReady)return <main className="access-page"><div className="access-card"><h1>กำลังเปิดเอกสาร</h1><p>{status}</p>{status.startsWith('โหลดเอกสารไม่สำเร็จ')&&<button className="secondary" onClick={()=>window.location.reload()}>ลองใหม่</button>}</div></main>;
+  if(cloudEnabled&&!cloudLoaded)return <VaultGate key={user!.uid} user={user!} saved={savedCloud} onReady={(opened,openedVault)=>{setReport(opened);setVault(openedVault);setCloudLoaded(true);setStatus('ปลดล็อกเอกสารแล้ว');}}/>;
   return <div className="app-shell"><aside className={`sidebar ${menuOpen?'open':''}`}><div className="brand"><div className="brand-mark"><Sparkles size={22}/></div><div><strong>วิศวกรพร้อม</strong><small>Professional Engineer Studio</small></div></div><div className="sidebar-section">พื้นที่ทำงาน</div><nav>{tabs.map(item=><button key={item.id} className={`nav-item ${page===item.id?'active':''}`} onClick={()=>go(item.id)}><item.icon size={19}/><span>{item.label}</span>{item.id==='works'&&<span className="nav-count">{report.works.length}</span>}</button>)}</nav><div className="sidebar-bottom"><div className="help-card"><BookOpen size={21}/><strong>กรอกอย่างมั่นใจ</strong><p>มีคำแนะนำในทุกขั้นตอน และบันทึกฉบับร่างให้อัตโนมัติ</p></div><div className="sidebar-foot">เอกสารวิชาชีพ • งานวิศวกรรมไฟฟ้า</div></div></aside><main className="main"><header className="topbar"><button className="mobile-menu icon-button" onClick={()=>setMenuOpen(v=>!v)} aria-label="เปิดเมนู"><Menu size={22}/></button><div className="breadcrumb">พื้นที่ทำงาน <span>/</span> {tabs.find(t=>t.id===page)?.label}</div><div className="top-actions"><span className="save-state"><Check size={14}/>{status}</span>{cloudEnabled&&authReady&&(user?<button className="account" onClick={()=>logout()} title="ออกจากระบบ">{user.photoURL?<img src={user.photoURL} alt=""/>:<UserRound size={17}/>}<span>{user.displayName?.split(' ')[0]||'บัญชีของฉัน'}</span><LogOut size={15}/></button>:<button className="login" onClick={signIn}><LogIn size={16}/> เข้าสู่ระบบ Google</button>)}</div></header><div className="content">
   {page==='overview'&&<><div className="hero"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> YOUR PROFESSIONAL JOURNEY</div><h1>ทุกก้าวของวิศวกร<br/><em>เริ่มจากผลงานของคุณ</em></h1><p>รวบรวมประวัติ บัญชีผลงาน และคำแถลงความสามารถ<br className="desktop-only"/> ในที่เดียว พร้อมจัดทำเอกสารเพื่อยื่นเลื่อนระดับ</p><button className="primary" onClick={()=>go('profile')}>เริ่มจัดทำเอกสาร <ArrowRight size={18}/></button></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="paper"><div className="paper-icon"><FileText size={25}/></div><div className="paper-line long"/><div className="paper-line"/><div className="paper-line medium"/><div className="paper-divider"/><div className="paper-row"><span/><span/><span/></div><div className="paper-row"><span/><span/><span/></div><div className="paper-row"><span/><span/><span/></div><div className="paper-badge"><CheckCircle2 size={16}/> พร้อมส่งออก</div></div><div className="sparkle one">✦</div><div className="sparkle two">✧</div></div></div><div className="section-heading"><div><div className="kicker">ภาพรวมเอกสาร</div><h2>เส้นทางของคุณ</h2></div><div className="level-select"><span>ระดับที่ต้องการยื่น</span><select value={report.level} onChange={e=>update({level:e.target.value as Level})}>{LEVELS.map(level=><option key={level}>{level}</option>)}</select><ChevronDown size={16}/></div></div><div className="summary-grid"><div className="summary-card"><div className="summary-icon blue"><UserRound size={22}/></div><div><small>ประวัติส่วนตัว</small><strong>{profileDone?'ครบถ้วน':'รอข้อมูล'}</strong><span>{profileDone?'ข้อมูลสำคัญพร้อมแล้ว':'กรอกข้อมูลหลัก 4 รายการ'}</span></div><button onClick={()=>go('profile')} aria-label="ไปที่ประวัติ"><ArrowRight size={18}/></button></div><div className="summary-card"><div className="summary-icon mint"><BriefcaseBusiness size={22}/></div><div><small>บัญชีผลงาน</small><strong>{validWorks.length}<b> / 10 งาน</b></strong><span>{validWorks.length>=10?'ครบจำนวนขั้นต่ำแล้ว':'ต้องมีอย่างน้อย 10 งาน'}</span></div><button onClick={()=>go('works')} aria-label="ไปที่บัญชีผลงาน"><ArrowRight size={18}/></button></div><div className="summary-card"><div className="summary-icon sand"><ClipboardList size={22}/></div><div><small>คำแถลงความสามารถ</small><strong>{requiresStatement(report.level)?statementDone?'ครบถ้วน':'รอข้อมูล':'ไม่ต้องจัดทำ'}</strong><span>{requiresStatement(report.level)?'อธิบายความสามารถจากผลงาน':'สำหรับระดับนี้ไม่ต้องใช้'}</span></div><button onClick={()=>go(requiresStatement(report.level)?'statement':'export')} aria-label="ไปยังขั้นตอนถัดไป"><ArrowRight size={18}/></button></div></div><div className="bottom-grid"><div className="panel progress-panel"><div className="panel-title"><span className="mini-icon"><Sparkles size={18}/></span><h3>ความพร้อมของเอกสาร</h3></div><div className="progress-number">{progress}<span>%</span></div><div className="progress-track"><span style={{width:`${progress}%`}}/></div><p>{ready?'ข้อมูลหลักครบแล้ว คุณสามารถตรวจทานและส่งออกเอกสารได้':'ค่อย ๆ เติมข้อมูลให้ครบ ระบบจะบันทึกความคืบหน้าของคุณ'}</p><button className="text-button" onClick={()=>go(ready?'export':!profileDone?'profile':validWorks.length<10?'works':!outstandingDone?'outstanding':requiresStatement(report.level)&&!statementDone?'statement':'export')}>{ready?'ไปหน้าส่งออก':'ทำขั้นตอนถัดไป'} <ArrowRight size={16}/></button></div><div className="panel steps-panel"><div className="panel-title"><span className="mini-icon peach"><GraduationCap size={19}/></span><h3>เริ่มต้นอย่างไร</h3></div><div className="step"><span>01</span><div><strong>เลือกประเภทการยื่น</strong><p>เลือกระดับที่ต้องการ เพื่อแสดงเอกสารที่เกี่ยวข้อง</p></div></div><div className="step"><span>02</span><div><strong>กรอกประวัติและผลงาน</strong><p>เพิ่มผลงานที่แสดงบทบาทและความรับผิดชอบ</p></div></div><div className="step"><span>03</span><div><strong>ตรวจทานและส่งออก Word</strong><p>นำไฟล์ไปตรวจแก้ก่อนยื่นตามข้อกำหนดล่าสุด</p></div></div></div></div></>}
   {page==='profile'&&<><div className="page-intro"><div className="kicker">STEP 01 / PROFILE</div><h1>ประวัติของคุณ</h1><p>เริ่มจากข้อมูลพื้นฐานที่จะใช้ในเอกสารทุกฉบับ ระบบบันทึกให้อัตโนมัติ</p></div><div className="panel form-panel"><div className="form-section-title"><UserRound size={21}/><div><h3>ข้อมูลผู้ขอเลื่อนระดับ</h3><p>ใช้ข้อมูลตรงกับเอกสารราชการและใบอนุญาต</p></div></div><div className="form-grid">{(Object.keys(profileLabels) as (keyof Profile)[]).map(key=><Field key={key} label={profileLabels[key]} guide={guides[key]} value={report.profile[key]} onChange={value=>update({profile:{...report.profile,[key]:value}})} multiline={key==='experience'||key==='education'} />)}</div></div><div className="panel form-panel history-panel"><div className="history-heading"><div className="form-section-title"><GraduationCap size={21}/><div><h3>ประวัติเพิ่มเติม</h3><p>เพิ่มประสบการณ์ทำงานหรือบทบาทที่ผ่านมาได้หลายรายการ</p></div></div><button className="secondary" onClick={()=>update({histories:[...report.histories,{id:crypto.randomUUID(),title:'',period:'',details:''}]})}><Plus size={17}/> เพิ่มประวัติ</button></div>{report.histories.length===0?<p className="history-empty">ยังไม่มีประวัติเพิ่มเติม</p>:report.histories.map((history,index)=><div className="history-entry" key={history.id}><div className="history-entry-head"><strong>รายการที่ {index+1}</strong><button className="danger" onClick={()=>update({histories:report.histories.filter(h=>h.id!==history.id)})}><Trash2 size={15}/> ลบ</button></div><div className="form-grid"><Field label="ตำแหน่ง / หัวข้อ" value={history.title} onChange={title=>update({histories:report.histories.map(h=>h.id===history.id?{...h,title}:h)})}/><Field label="ช่วงเวลา" value={history.period} onChange={period=>update({histories:report.histories.map(h=>h.id===history.id?{...h,period}:h)})}/><Field label="รายละเอียดประสบการณ์" value={history.details} multiline onChange={details=>update({histories:report.histories.map(h=>h.id===history.id?{...h,details}:h)})}/></div></div>)}</div><div className="form-footer"><span><Save size={17}/> บันทึกอัตโนมัติ</span><button className="primary" onClick={()=>go('works')}>ไปบัญชีผลงาน <ArrowRight size={17}/></button></div></>}
