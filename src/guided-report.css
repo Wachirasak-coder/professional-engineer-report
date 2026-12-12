@@ -18,3 +18,15 @@
 .writing-insert-actions button:hover:not(:disabled) { background: #eaf8f5; }
 .writing-insert-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .writing-insert-actions small { flex-basis: 100%; color: #6c898a; font-size: 12px; }
+.writing-guide{position:sticky;top:12px;max-height:76vh;overflow:auto;margin:0;padding:12px;border:1px solid #dce9e7;border-radius:12px;background:#fff}
+.writing-guide-tabs{position:sticky;top:-12px;z-index:2;display:flex;gap:5px;padding:4px 0 10px;background:#fff}
+.writing-guide-tabs button{border:0;border-radius:5px;background:#f1f3f5;padding:7px 9px;color:#5e6a71;font:inherit;font-size:12px;cursor:pointer}
+.writing-guide-tabs button.active{background:#238f91;color:#fff;font-weight:700}
+.writing-guide-content{color:#52636a;font-size:13px;line-height:1.65}
+.writing-guide-content h3{margin:12px 0 5px;color:#31575d;font-size:14px}
+.writing-guide-content p{margin:7px 0 10px}
+.writing-example-card{border:1px solid #cbd7dc;border-radius:5px;padding:10px;margin:9px 0;background:#fff}
+.writing-example-card p{margin:0 0 8px;color:#45565e}
+.writing-example-card button{border:0;background:transparent;color:#258a91;padding:2px 0;font:inherit;font-size:12px;cursor:pointer}
+.writing-example-card button:disabled{opacity:.55;cursor:not-allowed}
+.writing-guide-hint{display:block;margin-top:9px;color:#829196;font-size:11px}
