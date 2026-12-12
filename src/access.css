@@ -10,6 +10,8 @@
 .login-hero h1{max-width:760px;color:#075f6d;font-size:clamp(30px,5vw,54px);line-height:1.16;margin:12px 0 16px}
 .login-hero p{max-width:700px;font-size:17px;line-height:1.8;color:#547477;margin:0}
 .login-preview-button{margin-top:24px;font-size:16px}
+.google-signin-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;margin-top:24px;min-height:52px;padding:0 26px;border:1px solid #747775;border-radius:6px;background:#fff;color:#1f1f1f;font-family:Arial,sans-serif;font-size:16px;font-weight:600;box-shadow:0 1px 2px #0000001a;cursor:pointer;transition:background .15s,box-shadow .15s}
+.google-signin-button:hover{background:#f8f9fa;box-shadow:0 2px 5px #00000025}
 .google-logo{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;font-family:Arial,sans-serif;font-size:20px;font-weight:700;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75% 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .login-hero small{display:block;margin-top:14px;color:#688789}
 .preview-panel{margin-top:28px;background:#fff;border:1px solid #dceee9;border-radius:20px;padding:clamp(24px,4vw,42px)}
