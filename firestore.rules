@@ -1,10 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // /reports/{uid}: one private report per Google user. Required fields:
-    // level (enum string), profile (map of eight bounded strings), histories
-    // (list), works (list), outstandingReports (list), statement (string),
-    // updatedAt (ISO string). The report has no admin-readable role field.
+    // /reports/{uid}: one private, end-to-end encrypted document per Google
+    // user. The report content never reaches Firestore in cleartext — this
+    // document is an opaque envelope (see src/crypto.ts) sealed with a data
+    // key that is itself wrapped by the user's passphrase and by their
+    // Recovery Key. Firestore (and anyone with database or project-owner
+    // access) can only see ciphertext and cannot read report content.
+    // Required fields: v (schema version), salt / recoverySalt (PBKDF2
+    // salts, base64), wrappedKey / wrappedKeyRecovery / data (each an
+    // {iv, ct} AES-GCM ciphertext, base64), updatedAt (ISO string).
     // /privateMetrics, /privateMetricUsers and /privateMetricExports contain
     // counters or pseudonymous event metadata, written only by Cloud Functions.
 
@@ -14,37 +19,32 @@ service cloud.firestore {
         request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
-    function validProfile(profile) {
-      return profile is map &&
-        profile.keys().hasAll(['name', 'license', 'education', 'organization', 'position', 'experience', 'email', 'phone']) &&
-        profile.keys().hasOnly(['name', 'license', 'education', 'organization', 'position', 'experience', 'email', 'phone']) &&
-        profile.name is string && profile.name.size() <= 200 &&
-        profile.license is string && profile.license.size() <= 200 &&
-        profile.education is string && profile.education.size() <= 10000 &&
-        profile.organization is string && profile.organization.size() <= 500 &&
-        profile.position is string && profile.position.size() <= 500 &&
-        profile.experience is string && profile.experience.size() <= 20000 &&
-        profile.email is string && profile.email.size() <= 320 &&
-        profile.phone is string && profile.phone.size() <= 100;
+    function validSealed(blob, maxCtSize) {
+      return blob is map &&
+        blob.keys().hasOnly(['iv', 'ct']) &&
+        blob.iv is string && blob.iv.size() <= 64 &&
+        blob.ct is string && blob.ct.size() <= maxCtSize;
     }
 
-    function validReport(data) {
-      return data.keys().hasAll(['level', 'profile', 'histories', 'works', 'outstandingReports', 'statement', 'updatedAt']) &&
-        data.keys().hasOnly(['level', 'profile', 'histories', 'works', 'outstandingReports', 'statement', 'updatedAt']) &&
-        data.level in ['สามัญวิศวกรไฟฟ้า', 'วุฒิวิศวกรไฟฟ้า', 'ภาคีวิศวกรพิเศษไฟฟ้า'] &&
-        validProfile(data.profile) &&
-        data.histories is list && data.histories.size() <= 100 &&
-        data.works is list && data.works.size() <= 100 &&
-        data.outstandingReports is list && data.outstandingReports.size() <= 2 &&
-        data.statement is string && data.statement.size() <= 100000 &&
+    function validEnvelope(data) {
+      return data.keys().hasAll(['v', 'salt', 'recoverySalt', 'wrappedKey', 'wrappedKeyRecovery', 'data', 'updatedAt']) &&
+        data.keys().hasOnly(['v', 'salt', 'recoverySalt', 'wrappedKey', 'wrappedKeyRecovery', 'data', 'updatedAt']) &&
+        data.v is int && data.v == 1 &&
+        data.salt is string && data.salt.size() <= 64 &&
+        data.recoverySalt is string && data.recoverySalt.size() <= 64 &&
+        validSealed(data.wrappedKey, 256) &&
+        validSealed(data.wrappedKeyRecovery, 256) &&
+        // Encrypted report content; large enough for the full document
+        // (works, outstanding reports, statement) plus AES-GCM overhead.
+        validSealed(data.data, 400000) &&
         data.updatedAt is string && data.updatedAt.size() <= 40;
     }
 
     match /reports/{userId} {
       allow get: if isGoogleOwner(userId);
       allow list: if false;
-      allow create: if isGoogleOwner(userId) && validReport(request.resource.data);
-      allow update: if isGoogleOwner(userId) && validReport(request.resource.data);
+      allow create: if isGoogleOwner(userId) && validEnvelope(request.resource.data);
+      allow update: if isGoogleOwner(userId) && validEnvelope(request.resource.data);
       allow delete: if isGoogleOwner(userId);
     }
 
