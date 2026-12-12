@@ -6,7 +6,7 @@ import './outstanding.css';
 import './guided-report.css';
 import { WritingGuide } from './WritingGuide';
 import { WORK_TYPES, type WorkType } from './work-types';
-import { recordExport } from './firebase';
+import { recordExport } from './supabase';
 
 type Props={report:Report;onChange:(outstandingReports:OutstandingReport[])=>void;onNext:()=>void};
 export function OutstandingPage({report,onChange,onNext}:Props){
