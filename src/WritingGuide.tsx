@@ -1,22 +1,28 @@
+import { useState } from 'react';
 import type { OutstandingKey } from './outstanding';
 import { writingGuides } from './report-writing';
 import { workTypeExamples } from './work-type-examples';
 import { WORK_TYPES, type WorkType } from './work-types';
 
+type GuideTab = 'guide' | 'sentences' | 'visuals';
+
 export function WritingGuide({ chapter, workType, onInsert, canInsert = false }: { chapter: OutstandingKey | 'appendix'; workType?: WorkType; onInsert?: (text: string) => void; canInsert?: boolean }) {
+  const [tab, setTab] = useState<GuideTab>('sentences');
   const guide = writingGuides[chapter];
   const typeLabel = WORK_TYPES.find(item => item.id === workType)?.label;
+  const examples = [
+    { title: 'โครงประโยคเติมข้อมูลจริง', text: guide.sentence },
+    ...(workType ? [{ title: `ตัวอย่าง${typeLabel}`, text: workTypeExamples[workType][chapter] }] : []),
+  ];
 
-  return <details className="writing-guide">
-    <summary>แนวทางเขียน ตัวอย่างประโยค รูป และตารางสำหรับ{guide.part}{typeLabel ? ` · ${typeLabel}` : ''}</summary>
-    <p className="writing-guide-note">อ่านตัวอย่างเพื่อดูวิธีเรียบเรียง แล้วเปลี่ยนชื่อโครงการ ค่า หน่วย และเลขหลักฐานให้ตรงกับงานที่ทำจริง</p>
-    <dl>
-      <dt>ประเด็นที่ควรตอบ</dt><dd>{guide.question}</dd>
-      <dt>ตัวอย่างการเขียน{typeLabel ? ` · ${typeLabel}` : ''}</dt><dd className="writing-example">{workType ? workTypeExamples[workType][chapter] : 'เลือกลักษณะงานด้านบนเพื่อดูตัวอย่างการเขียนที่ตรงกับบทบาทของคุณ'}</dd>
-      {workType&&onInsert&&<dd className="writing-insert-actions"><button type="button" disabled={!canInsert} onClick={()=>onInsert(guide.sentence)}>แทรกโครงประโยค</button><button type="button" disabled={!canInsert} onClick={()=>onInsert(workTypeExamples[workType][chapter])}>แทรกตัวอย่างเพื่อปรับแก้</button><small>{canInsert?'แทรกในช่องที่เลือกอยู่ · แก้ข้อความในวงเล็บให้เป็นข้อมูลจริง':'คลิกช่องกรอกข้อความก่อน แล้วจึงแทรกตัวอย่าง'}</small></dd>}
-      <dt>โครงประโยคสำหรับปรับใช้</dt><dd>{guide.sentence}</dd>
-      <dt>รูปที่ช่วยอธิบาย</dt><dd>{guide.figure}</dd>
-      <dt>ตารางที่แนะนำ</dt><dd>{guide.table}</dd>
-    </dl>
-  </details>;
+  return <aside className="writing-guide panel" aria-label="แนวทางและตัวอย่างการเขียน">
+    <div className="writing-guide-tabs" role="tablist" aria-label="เนื้อหาแนะนำการเขียน">
+      <button type="button" role="tab" aria-selected={tab==='guide'} className={tab==='guide'?'active':''} onClick={()=>setTab('guide')}>แนวทาง</button>
+      <button type="button" role="tab" aria-selected={tab==='sentences'} className={tab==='sentences'?'active':''} onClick={()=>setTab('sentences')}>รูปประโยค</button>
+      <button type="button" role="tab" aria-selected={tab==='visuals'} className={tab==='visuals'?'active':''} onClick={()=>setTab('visuals')}>รูป/ตารางที่ควรใส่</button>
+    </div>
+    {tab==='guide'&&<section className="writing-guide-content" role="tabpanel"><p className="writing-guide-note">{guide.part}{typeLabel?` · ${typeLabel}`:''}</p><h3>ประเด็นที่ควรตอบ</h3><p>{guide.question}</p><p className="writing-guide-note">เขียนจากงานจริง ระบุบทบาทของท่าน ตัวเลขพร้อมหน่วย และหลักฐานที่ตรวจสอบได้</p></section>}
+    {tab==='sentences'&&<section className="writing-guide-content" role="tabpanel"><p className="writing-guide-note">ตัวอย่างสำหรับ{guide.part}{typeLabel?` · ${typeLabel}`:''} แทนข้อความในวงเล็บด้วยข้อมูลจริง</p>{examples.map((example,index)=><article className="writing-example-card" key={`${chapter}-${index}`}><p>{example.text}</p><button type="button" disabled={!canInsert||!onInsert} onClick={()=>onInsert?.(example.text)}>แทรกที่เคอร์เซอร์</button></article>)}<small className="writing-guide-hint">{canInsert?'แทรกข้อความในช่องที่กำลังเลือกอยู่':'คลิกช่องเขียนรายงานก่อน แล้วเลือกแทรกที่เคอร์เซอร์'}</small></section>}
+    {tab==='visuals'&&<section className="writing-guide-content" role="tabpanel"><h3>รูปที่ช่วยอธิบาย</h3><p>{guide.figure}</p><h3>ตารางที่แนะนำ</h3><p>{guide.table}</p><p className="writing-guide-note">กำกับชื่อรูป/ตาราง หน่วย วันที่ และแหล่งข้อมูลทุกครั้ง</p></section>}
+  </aside>;
 }
