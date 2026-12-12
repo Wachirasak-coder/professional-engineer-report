@@ -1,8 +1,7 @@
 .guided-fields{display:grid;gap:18px;margin:20px 0}.guided-fields label{display:grid;gap:7px;color:#31575d;font-size:13px}.guided-fields label textarea{min-height:125px}.legacy-label{display:block;color:#31575d;font-weight:700;font-size:13px;margin-bottom:8px}.chapter-editor>.legacy-label+textarea{min-height:140px}
 .writing-guide { margin: 1rem 0; border: 1px solid #b6dcd5; border-radius: .6rem; padding: .85rem 1rem; }
 .writing-guide summary { color: #19675e; cursor: pointer; font-weight: 700; }
+.writing-guide-note { color: #4e6b6a; font-size: .9rem; line-height: 1.65; }
 .writing-guide dt { font-weight: 700; margin-top: .8rem; }
 .writing-guide dd { margin: .25rem 0 0; line-height: 1.65; }
-.writing-guide label { display: block; margin: 1rem 0 .5rem; }
-.writing-guide label textarea { margin-top: .4rem; min-height: 7rem; }
-.writing-guide [role=status] { margin-inline-start: .6rem; }
+.writing-example { background: #eef8f5; border-left: 3px solid #45a89c; border-radius: .3rem; padding: .8rem 1rem; }
