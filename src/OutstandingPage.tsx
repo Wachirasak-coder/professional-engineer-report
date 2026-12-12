@@ -6,6 +6,7 @@ import './outstanding.css';
 import './guided-report.css';
 import { WritingGuide } from './WritingGuide';
 import { WORK_TYPES, type WorkType } from './work-types';
+import { recordExport } from './firebase';
 
 type Props={report:Report;onChange:(outstandingReports:OutstandingReport[])=>void;onNext:()=>void};
 export function OutstandingPage({report,onChange,onNext}:Props){
@@ -20,7 +21,7 @@ export function OutstandingPage({report,onChange,onNext}:Props){
   const add=()=>{if(reports.length>=2)return;onChange([...reports,createOutstanding()]);setSelected(reports.length);setActiveChapter(0);};
   const filled=current?completedSections(current):0;
   const length=current?reportTextLength(current):0;
-  const doExport=async()=>{if(!current)return;setExportError('');try{await exportOutstanding(current,work,report.profile,report.level,selected);}catch{setExportError('สร้างไฟล์ Word ไม่สำเร็จ กรุณาลองอีกครั้ง');}};
+  const doExport=async()=>{if(!current)return;setExportError('');try{await exportOutstanding(current,work,report.profile,report.level,selected);void recordExport('outstanding').catch(()=>{});}catch{setExportError('สร้างไฟล์ Word ไม่สำเร็จ กรุณาลองอีกครั้ง');}};
   return <div className="outstanding-page">
     <div className="page-intro with-action"><div><div className="kicker">OUTSTANDING ENGINEERING WORK</div><h1>รายงานผลงานวิศวกรรมดีเด่น</h1><p>เลือกผลงานจากบัญชี แล้วกรอกหัวข้อตามเอกสารแนวทางรายงานผลงานวิศวกรรมดีเด่น</p></div>{reports.length<2&&<button className="primary" onClick={add}><Plus size={17}/> เพิ่มรายงาน</button>}</div>
     <div className="outstanding-notice"><ShieldCheck size={19}/><span>เป้าหมายรายงานอย่างน้อย 40 หน้า <strong>ต่อหนึ่งผลงาน</strong> จำนวนหน้าจริงขึ้นกับเนื้อหา ตารางและภาพประกอบ กรุณาตรวจใน Word ก่อนยื่น ระบบไม่เติมข้อมูลโครงการหรือตัวเลขสมมติให้</span></div>

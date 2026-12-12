@@ -13,19 +13,43 @@ npm ci
 npm run dev
 ```
 
-เปิด `http://localhost:5173` แล้วกรอกข้อมูล ระบบจะบันทึกฉบับร่างในเบราว์เซอร์โดยอัตโนมัติ ใช้ `npm run build` เพื่อตรวจ TypeScript และสร้างไฟล์สำหรับเผยแพร่ใน `dist/`
+เปิด `http://localhost:5173` เพื่อทดสอบโดยไม่ต้องตั้งค่า Firebase ในโหมดพัฒนา ระบบจะเก็บฉบับร่างทดสอบในเบราว์เซอร์ ใช้ `npm run build` เพื่อตรวจ TypeScript และสร้างไฟล์สำหรับเผยแพร่ใน `dist/` สำหรับเว็บไซต์จริงต้องตั้งค่า Google Login ก่อนจึงจะเปิดหน้าเอกสารได้
 
 ## Google Login และฐานข้อมูล
 
-แอปเตรียมการเชื่อมต่อ Firebase Authentication (Google provider) และ Cloud Firestore ไว้แล้ว หากใช้บริการฐานข้อมูลเดิมที่ต่างจาก Firebase ต้องปรับ adapter ใน `src/firebase.ts` หลังทราบรายละเอียดการเชื่อมต่อ
+เว็บไซต์จริงให้ผู้ใช้ทุกคนเข้าใช้งานฟรีด้วยบัญชี Google และเก็บรายงานใน Cloud Firestore แยกตาม UID หากใช้บริการฐานข้อมูลเดิมที่ต่างจาก Firebase ต้องปรับ adapter ใน `src/firebase.ts` และระบบสถิติให้เข้ากัน
 
 1. สร้าง Firebase Web App และเปิด Google provider ใน Authentication
-2. สร้าง Firestore Database และใช้กฎใน `firestore.rules` เพื่อให้ผู้ใช้เข้าถึงเอกสารตนเองเท่านั้น
+2. สร้าง Firestore Database และ deploy กฎใน `firestore.rules` เพื่อให้ผู้ใช้เปิดเอกสารตาม UID ของตนเท่านั้น ผู้ใช้และ Admin ผ่านเว็บจะอ่านรายงานของบัญชีอื่นไม่ได้
 3. คัดลอก `.env.example` เป็น `.env.local` และใส่ค่า Web App config ทั้งสี่ตัว (`VITE_FIREBASE_*`)
 4. เพิ่มโดเมนของเว็บไซต์ใน Firebase Authentication → Authorized domains
-5. กำหนดค่าตัวแปรเดียวกันใน Vercel ก่อน deploy
+5. กำหนดค่าตัวแปรเดียวกันใน Vercel ก่อน deploy หากขาดค่า เว็บไซต์จริงจะแสดงหน้าตั้งค่าและไม่เปิดแบบฟอร์มเอกสาร
+6. ติดตั้ง Cloud Functions และกฎ Firestore ด้วย Firebase CLI (เลือก Project ID ของฐานข้อมูลนี้):
 
-ค่า `VITE_*` เป็น public web configuration; อย่าใส่ Firebase Admin key หรือรหัสลับใน client app หากยังไม่ตั้งค่า แอปยังใช้ local draft และ Word export ได้ แต่จะไม่แสดงปุ่ม Google Login
+```bash
+cd functions && npm ci && cd ..
+npx firebase-tools login
+npx firebase-tools deploy --only firestore:rules,functions --project YOUR_PROJECT_ID
+```
+
+Cloud Functions อาจต้องเปิดแผน Blaze ของ Firebase แม้ผู้ใช้เว็บไซต์จะใช้งานฟรี ต้องตรวจโควตาและค่าใช้จ่ายของโปรเจกต์ก่อนเผยแพร่
+
+## หน้า Admin และสถิติ
+
+หน้า `/admin` แสดงเพียงจำนวนผู้ใช้ที่เข้าระบบและจำนวนคำสั่ง Export ที่บันทึกได้ผ่านแอป ไม่แสดงชื่อ อีเมล หรือเนื้อหารายงาน สถิติเก็บในคอลเลกชันแยกจากรายงาน และ Cloud Functions ตรวจสิทธิ์ `admin` จาก Firebase custom claim ก่อนส่งจำนวนรวม ตัวเลข Export เป็นจำนวนเหตุการณ์ที่เว็บส่งสำเร็จ ไม่ใช่จำนวนเอกสารที่ไม่ซ้ำกัน และอาจคลาดเคลื่อนหากเครือข่ายล้มเหลวหรือมีการเรียก API โดยตรง
+
+หลังผู้ดูแลลงชื่อเข้าใช้ Google ครั้งแรก ให้คัดลอก UID จาก Firebase Authentication แล้วให้ผู้ถือสิทธิ์ Firebase Admin กำหนด custom claim ด้วย Application Default Credentials (เช่น ลงชื่อเข้าใช้ด้วย `gcloud auth application-default login` บนเครื่องผู้ดูแล หรือกำหนด `GOOGLE_APPLICATION_CREDENTIALS` ให้ชี้ไปยังไฟล์ที่เก็บไว้ภายนอก repository):
+
+```bash
+cd functions
+FIREBASE_PROJECT_ID=YOUR_PROJECT_ID npm run grant-admin -- GOOGLE_USER_UID
+```
+
+ออกจากระบบและเข้าสู่ระบบใหม่ก่อนเปิด `/admin` อีกครั้ง คำสั่งนี้เพิ่มสิทธิ์ดูสถิติเท่านั้น กฎ Firestore ไม่ให้ Admin บนเว็บอ่านรายงานของคนอื่น
+
+**ขอบเขตความเป็นส่วนตัว:** ผู้ถือสิทธิ์ระดับเจ้าของโครงการ Firebase หรือ service account ที่มีสิทธิ์ Firestore ยังสามารถอ่านข้อมูลดิบผ่าน Firebase Console/Admin SDK ได้ แม้หน้า Admin จะไม่แสดงเนื้อหา หากต้องการให้เจ้าของระบบอ่านไม่ได้ด้วย ต้องเพิ่มการเข้ารหัสเอกสารฝั่งผู้ใช้ด้วยรหัสลับที่เจ้าของระบบไม่ทราบ และออกแบบการกู้คืนรหัสลับก่อนเปิดใช้จริง นอกจากนี้ข้อมูลร่างรุ่นเก่าที่เคยเก็บในเบราว์เซอร์อาจยังอยู่ในเครื่องเดิม ควรสำรองและลบข้อมูลเว็บไซต์ในเบราว์เซอร์เมื่อไม่ต้องการใช้แล้ว
+
+ค่า `VITE_*` เป็น public web configuration; อย่าใส่ Firebase Admin key หรือรหัสลับใน client app การนับ Export บันทึกเฉพาะประเภทไฟล์และรหัสเหตุการณ์ ไม่ส่งเนื้อหาเอกสารไปยังระบบสถิติ
 
 ## การเผยแพร่บน Vercel
 
