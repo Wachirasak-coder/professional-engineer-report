@@ -2,9 +2,9 @@
 
 เว็บแอปจัดทำประวัติ บัญชีผลงาน รายงานผลงานวิศวกรรมดีเด่น และคำแถลงความสามารถเพื่อเตรียมเอกสารเลื่อนระดับวิศวกรไฟฟ้า รองรับสามัญวิศวกร วุฒิวิศวกร และภาคีวิศวกรพิเศษ (ระดับหลังไม่มีคำแถลงความสามารถ)
 
-หน้ารายงานผลงานดีเด่นรองรับ 2 ผลงาน แยกไฟล์ Word รายงานแต่ละชิ้น มี 12 หัวข้อ คำแนะนำการกรอก หน้าปก สารบัญ หัวกระดาษ และเลขหน้า เป้าหมาย 40 หน้าต่อผลงานขึ้นอยู่กับเนื้อหาจริง ตารางและภาพประกอบ ระบบแสดงปริมาณเนื้อหาเพื่อช่วยวางแผน แต่ไม่ยืนยันจำนวนหน้าจริงจนกว่าจะเปิดไฟล์ใน Word ห้ามใช้ข้อความแทนข้อมูลคำนวณหรือผลทดสอบจริง
+รายงานผลงานดีเด่นรองรับ 2 ผลงาน แยกข้อมูลและสิทธิ์ตามบัญชี Google มีแนวทางการเขียนและส่งออก Word
 
-## เริ่มใช้งาน
+## เริ่มพัฒนา
 
 ใช้ Node.js 20.19+ หรือ 22.12+
 
@@ -13,48 +13,27 @@ npm ci
 npm run dev
 ```
 
-เปิด `http://localhost:5173` เพื่อทดสอบโดยไม่ต้องตั้งค่า Firebase ในโหมดพัฒนา ระบบจะเก็บฉบับร่างทดสอบในเบราว์เซอร์ ใช้ `npm run build` เพื่อตรวจ TypeScript และสร้างไฟล์สำหรับเผยแพร่ใน `dist/` สำหรับเว็บไซต์จริงต้องตั้งค่า Google Login ก่อนจึงจะเปิดหน้าเอกสารได้
+## ตั้งค่า Supabase และ Google Login
 
-## Google Login และฐานข้อมูล
+1. สร้าง Supabase project และเปิด Authentication → Providers → Google
+2. ตั้งค่า Google OAuth Client ID/Secret ใน Supabase โดยใช้ callback URI ที่ Supabase แสดงในหน้า provider (รูปแบบ `https://<project-ref>.supabase.co/auth/v1/callback`) เพิ่ม callback นี้ใน Google Cloud OAuth client ด้วย
+3. ใน Supabase Authentication → URL Configuration ให้ตั้ง Site URL เป็นเว็บไซต์ Vercel และเพิ่ม `https://professional-engineer-report.vercel.app/**` ใน Redirect URLs
+4. รันไฟล์ `supabase/migrations/202612120001_professional_reports.sql` ใน Supabase SQL Editor เพื่อสร้างตาราง, RLS และ RPC สำหรับสถิติ
+5. ตั้ง `VITE_SUPABASE_URL` และ `VITE_SUPABASE_ANON_KEY` จาก Supabase Project Settings → API เป็น Environment Variables ใน Vercel ทุก environment แล้ว redeploy
+6. หลังบัญชีผู้ดูแลเข้าสู่ระบบครั้งแรก ให้ใช้ UUID ของผู้ใช้นั้นเพิ่มสิทธิ์ดูเฉพาะสถิติรวมผ่าน SQL:
 
-เว็บไซต์จริงให้ผู้ใช้ทุกคนเข้าใช้งานฟรีด้วยบัญชี Google และเก็บรายงานใน Cloud Firestore แยกตาม UID หากใช้บริการฐานข้อมูลเดิมที่ต่างจาก Firebase ต้องปรับ adapter ใน `src/firebase.ts` และระบบสถิติให้เข้ากัน
-
-1. สร้าง Firebase Web App และเปิด Google provider ใน Authentication
-2. สร้าง Firestore Database และ deploy กฎใน `firestore.rules` เพื่อให้ผู้ใช้เปิดเอกสารตาม UID ของตนเท่านั้น ผู้ใช้และ Admin ผ่านเว็บจะอ่านรายงานของบัญชีอื่นไม่ได้
-3. คัดลอก `.env.example` เป็น `.env.local` และใส่ค่า Web App config ทั้งสี่ตัว (`VITE_FIREBASE_*`)
-4. เพิ่มโดเมนของเว็บไซต์ใน Firebase Authentication → Authorized domains
-5. กำหนดค่าตัวแปรเดียวกันใน Vercel ก่อน deploy หากขาดค่า เว็บไซต์จริงจะแสดงหน้าตั้งค่าและไม่เปิดแบบฟอร์มเอกสาร
-6. ติดตั้ง Cloud Functions และกฎ Firestore ด้วย Firebase CLI (เลือก Project ID ของฐานข้อมูลนี้):
-
-```bash
-cd functions && npm ci && cd ..
-npx firebase-tools login
-npx firebase-tools deploy --only firestore:rules,functions --project YOUR_PROJECT_ID
+```sql
+insert into public.per_admins(user_id) values ('SUPABASE_AUTH_USER_UUID');
 ```
 
-Cloud Functions อาจต้องเปิดแผน Blaze ของ Firebase แม้ผู้ใช้เว็บไซต์จะใช้งานฟรี ต้องตรวจโควตาและค่าใช้จ่ายของโปรเจกต์ก่อนเผยแพร่
+ห้ามนำ `service_role` key มาใส่ในเว็บหรือ `VITE_*` variables
 
-## หน้า Admin และสถิติ
+## ข้อมูลและสิทธิ์
 
-หน้า `/admin` แสดงเพียงจำนวนผู้ใช้ที่เข้าระบบและจำนวนคำสั่ง Export ที่บันทึกได้ผ่านแอป ไม่แสดงชื่อ อีเมล หรือเนื้อหารายงาน สถิติเก็บในคอลเลกชันแยกจากรายงาน และ Cloud Functions ตรวจสิทธิ์ `admin` จาก Firebase custom claim ก่อนส่งจำนวนรวม ตัวเลข Export เป็นจำนวนเหตุการณ์ที่เว็บส่งสำเร็จ ไม่ใช่จำนวนเอกสารที่ไม่ซ้ำกัน และอาจคลาดเคลื่อนหากเครือข่ายล้มเหลวหรือมีการเรียก API โดยตรง
+รายงานเก็บใน `per_reports` โดยใช้ UUID จาก Supabase Auth เป็นเจ้าของแถว และ RLS อนุญาตให้แต่ละบัญชีอ่านหรือแก้ไขแถวของตนเองเท่านั้น ตารางสถิติและรายชื่อผู้ดูแลไม่มีสิทธิ์อ่านโดยตรงจากไคลเอนต์ ส่วน RPC สำหรับสถิติผู้ดูแลคืนเฉพาะยอดรวม
 
-หลังผู้ดูแลลงชื่อเข้าใช้ Google ครั้งแรก ให้คัดลอก UID จาก Firebase Authentication แล้วให้ผู้ถือสิทธิ์ Firebase Admin กำหนด custom claim ด้วย Application Default Credentials (เช่น ลงชื่อเข้าใช้ด้วย `gcloud auth application-default login` บนเครื่องผู้ดูแล หรือกำหนด `GOOGLE_APPLICATION_CREDENTIALS` ให้ชี้ไปยังไฟล์ที่เก็บไว้ภายนอก repository):
+เนื้อหารายงานเก็บเป็น JSON ปกติใน PostgreSQL โดย RLS จำกัดการเข้าถึงผ่านแอปตามผู้ใช้ เจ้าของ Supabase project หรือผู้มีสิทธิ์ฐานข้อมูลระดับสูงยังสามารถเข้าถึงข้อมูลในฐานข้อมูลได้
 
-```bash
-cd functions
-FIREBASE_PROJECT_ID=YOUR_PROJECT_ID npm run grant-admin -- GOOGLE_USER_UID
-```
+## Vercel
 
-ออกจากระบบและเข้าสู่ระบบใหม่ก่อนเปิด `/admin` อีกครั้ง คำสั่งนี้เพิ่มสิทธิ์ดูสถิติเท่านั้น กฎ Firestore ไม่ให้ Admin บนเว็บอ่านรายงานของคนอื่น
-
-**ขอบเขตความเป็นส่วนตัว:** รายงานแยกตาม Google UID และผู้ใช้แต่ละคนเปิดได้เฉพาะเอกสารของตนเองตาม Firestore Rules หน้า Admin แสดงเฉพาะตัวเลขรวม ไม่แสดงเนื้อหาเอกสาร เจ้าของโปรเจกต์ Firebase หรือ service account ระดับระบบยังอาจเข้าถึงข้อมูลดิบได้ หากต้องการป้องกันระดับนั้นต้องใช้การเข้ารหัสฝั่งผู้ใช้ ซึ่งหน้านี้ไม่เปิดใช้ตามการออกแบบปัจจุบัน
-
-ค่า `VITE_*` เป็น public web configuration; อย่าใส่ Firebase Admin key หรือรหัสลับใน client app การนับ Export บันทึกเฉพาะประเภทไฟล์และรหัสเหตุการณ์ ไม่ส่งเนื้อหาเอกสารไปยังระบบสถิติ
-
-## การเผยแพร่บน Vercel
-
-เชื่อม repository นี้กับ Vercel โดยตั้งชื่อโปรเจกต์ `professional-engineer-report` ค่า Framework Preset, Build Command และ Output Directory กำหนดไว้ใน `vercel.json` แล้ว จากนั้นเพิ่มตัวแปร Firebase ตามขั้นตอนข้างต้นก่อนเผยแพร่ Google Login และเพิ่มโดเมน Vercel ที่ได้ใน Firebase Authentication → Authorized domains
-
-## การตรวจทานเอกสาร
-
-บัญชีผลงานแสดงจำนวนรายการที่มีชื่อโครงการ บทบาท และรายละเอียดงานครบ เทียบกับเป้าหมายขั้นต่ำ 10 งาน Word export อนุญาตดาวน์โหลดฉบับร่างแม้ข้อมูลยังไม่ครบ เพื่อให้แก้ไขต่อได้ ตรวจแบบฟอร์มและข้อกำหนดล่าสุดจากสภาวิศวกรก่อนยื่นจริง ฟอนต์เอกสาร Word ระบุ `TH Sarabun New` ซึ่งต้องมีในเครื่องที่เปิดเอกสาร
+โปรเจกต์ใช้ Vite, build command `npm run build`, output `dist/` และ route `/admin` ถูก rewrite ไปยังแอป
