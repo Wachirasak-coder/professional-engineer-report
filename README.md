@@ -27,7 +27,7 @@ npm run dev
 
 ## การเผยแพร่บน Vercel
 
-เชื่อม repository นี้กับ Vercel เลือก Framework Preset: Vite, Build Command: `npm run build`, Output Directory: `dist` จากนั้นเพิ่มตัวแปร Firebase ตามขั้นตอนข้างต้น
+เชื่อม repository นี้กับ Vercel โดยตั้งชื่อโปรเจกต์ `professional-engineer-report` ค่า Framework Preset, Build Command และ Output Directory กำหนดไว้ใน `vercel.json` แล้ว จากนั้นเพิ่มตัวแปร Firebase ตามขั้นตอนข้างต้นก่อนเผยแพร่ Google Login และเพิ่มโดเมน Vercel ที่ได้ใน Firebase Authentication → Authorized domains
 
 ## การตรวจทานเอกสาร
 
