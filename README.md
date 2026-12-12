@@ -15,11 +15,11 @@ npm run dev
 
 ## ตั้งค่า Supabase และ Google Login
 
-1. สร้าง Supabase project และเปิด Authentication → Providers → Google
+1. ใช้ Supabase project `engineer-logbook` ที่เชื่อมอยู่กับ Vercel แล้วเปิด Authentication → Providers → Google
 2. ตั้งค่า Google OAuth Client ID/Secret ใน Supabase โดยใช้ callback URI ที่ Supabase แสดงในหน้า provider (รูปแบบ `https://<project-ref>.supabase.co/auth/v1/callback`) เพิ่ม callback นี้ใน Google Cloud OAuth client ด้วย
 3. ใน Supabase Authentication → URL Configuration ให้ตั้ง Site URL เป็นเว็บไซต์ Vercel และเพิ่ม `https://professional-engineer-report.vercel.app/**` ใน Redirect URLs
-4. รันไฟล์ `supabase/migrations/202612120001_professional_reports.sql` ใน Supabase SQL Editor เพื่อสร้างตาราง, RLS และ RPC สำหรับสถิติ
-5. ตั้ง `VITE_SUPABASE_URL` และ `VITE_SUPABASE_ANON_KEY` จาก Supabase Project Settings → API เป็น Environment Variables ใน Vercel ทุก environment แล้ว redeploy
+4. รันไฟล์ `supabase/migrations/202612120001_professional_reports.sql` ใน Supabase SQL Editor เพื่อสร้างตาราง, RLS และ RPC สำหรับสถิติ โดย RPC ของเว็บนี้ใช้ชื่อ `professional_report_*` เพื่อไม่ทับฟังก์ชันเดิมใน project ที่ใช้ร่วมกัน
+5. ตรวจว่า `VITE_SUPABASE_URL` และ `VITE_SUPABASE_ANON_KEY` ใน Vercel ทุก environment มาจาก project `engineer-logbook` แล้ว redeploy
 6. หลังบัญชีผู้ดูแลเข้าสู่ระบบครั้งแรก ให้ใช้ UUID ของผู้ใช้นั้นเพิ่มสิทธิ์ดูเฉพาะสถิติรวมผ่าน SQL:
 
 ```sql
