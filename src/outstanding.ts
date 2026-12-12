@@ -1,5 +1,6 @@
 import type { OutstandingReport, Profile, Work, Level } from './data';
 import { STANDARD } from './data';
+import { WORK_TYPES } from './work-types';
 import { AlignmentType, Document, Footer, Header, HeadingLevel, PageNumber, Packer, Paragraph, TableOfContents, TextRun } from 'docx';
 
 export const OUTSTANDING_SECTIONS = [
@@ -45,6 +46,7 @@ export async function exportOutstanding(report:OutstandingReport,work:Work|undef
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:2600,after:400},children:[run('รายงานผลงานวิศวกรรมดีเด่น',true,44)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:400},children:[run(`ผลงานที่ ${index+1}: ${project}`,true,36)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ประกอบการขอเลื่อนระดับ ${level}`,false,32)]}),
+    ...(report.workType ? [new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ลักษณะงาน: ${WORK_TYPES.find(item=>item.id===report.workType)?.label||''}`,false,32)]})] : []),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ผู้เสนอ: ${profile.name||'[ชื่อ–นามสกุล]'}`,false,32)]}),
     new Paragraph({alignment:AlignmentType.CENTER,children:[run(`เลขใบอนุญาต: ${profile.license||'[เลขใบอนุญาต]'}`,false,32)]}),
   ];
