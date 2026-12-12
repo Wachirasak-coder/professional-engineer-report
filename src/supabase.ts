@@ -60,19 +60,19 @@ export async function saveCloud(uid: string, report: Report) {
 
 export async function registerUser() {
   if (!supabase) return;
-  const { error } = await supabase.rpc('per_register_user');
+  const { error } = await supabase.rpc('professional_report_register_user');
   if (error) throw error;
 }
 
 export async function recordExport(kind: 'all' | 'profile' | 'works' | 'statement' | 'outstanding') {
   if (!supabase) return;
-  const { error } = await supabase.rpc('per_record_export', { p_kind: kind, p_event_id: crypto.randomUUID() });
+  const { error } = await supabase.rpc('professional_report_record_export', { p_kind: kind, p_event_id: crypto.randomUUID() });
   if (error) throw error;
 }
 
 export async function getAdminStats(): Promise<{ users: number; exports: number }> {
   if (!supabase) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
-  const { data, error } = await supabase.rpc('per_get_admin_stats').single<{ users_count: number; exports_count: number }>();
+  const { data, error } = await supabase.rpc('professional_report_get_admin_stats').single<{ users_count: number; exports_count: number }>();
   if (error) throw error;
   return { users: data.users_count, exports: data.exports_count };
 }
