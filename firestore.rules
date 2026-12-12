@@ -1,9 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // /reports/{uid}: one encrypted report per Google user. Required fields:
-    // version (2), ciphertext and seven encryption metadata strings, updatedAt.
-    // Names, licenses and project content are encrypted in the browser.
+    // /reports/{uid}: one private, end-to-end encrypted document per Google
+    // user. The report content never reaches Firestore in cleartext — this
+    // document is an opaque envelope (see src/crypto.ts) sealed with a data
+    // key that is itself wrapped by the user's passphrase and by their
+    // Recovery Key. Firestore (and anyone with database or project-owner
+    // access) can only see ciphertext and cannot read report content.
+    // Required fields: v (schema version), salt / recoverySalt (PBKDF2
+    // salts, base64), wrappedKey / wrappedKeyRecovery / data (each an
+    // {iv, ct} AES-GCM ciphertext, base64), updatedAt (ISO string).
     // /privateMetrics, /privateMetricUsers and /privateMetricExports contain
     // counters or pseudonymous event metadata, written only by Cloud Functions.
 
@@ -13,25 +19,32 @@ service cloud.firestore {
         request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
-    function validEncryptedReport(data) {
-      return data.keys().hasAll(['version', 'ciphertext', 'iv', 'passphraseSalt', 'passphraseWrappedKey', 'passphraseIv', 'recoveryWrappedKey', 'recoveryIv', 'updatedAt']) &&
-        data.keys().hasOnly(['version', 'ciphertext', 'iv', 'passphraseSalt', 'passphraseWrappedKey', 'passphraseIv', 'recoveryWrappedKey', 'recoveryIv', 'updatedAt']) &&
-        data.version == 2 &&
-        data.ciphertext is string && data.ciphertext.size() <= 900000 &&
-        data.iv is string && data.iv.size() <= 40 &&
-        data.passphraseSalt is string && data.passphraseSalt.size() <= 40 &&
-        data.passphraseWrappedKey is string && data.passphraseWrappedKey.size() <= 100 &&
-        data.passphraseIv is string && data.passphraseIv.size() <= 40 &&
-        data.recoveryWrappedKey is string && data.recoveryWrappedKey.size() <= 100 &&
-        data.recoveryIv is string && data.recoveryIv.size() <= 40 &&
+    function validSealed(blob, maxCtSize) {
+      return blob is map &&
+        blob.keys().hasOnly(['iv', 'ct']) &&
+        blob.iv is string && blob.iv.size() <= 64 &&
+        blob.ct is string && blob.ct.size() <= maxCtSize;
+    }
+
+    function validEnvelope(data) {
+      return data.keys().hasAll(['v', 'salt', 'recoverySalt', 'wrappedKey', 'wrappedKeyRecovery', 'data', 'updatedAt']) &&
+        data.keys().hasOnly(['v', 'salt', 'recoverySalt', 'wrappedKey', 'wrappedKeyRecovery', 'data', 'updatedAt']) &&
+        data.v is int && data.v == 1 &&
+        data.salt is string && data.salt.size() <= 64 &&
+        data.recoverySalt is string && data.recoverySalt.size() <= 64 &&
+        validSealed(data.wrappedKey, 256) &&
+        validSealed(data.wrappedKeyRecovery, 256) &&
+        // Encrypted report content; large enough for the full document
+        // (works, outstanding reports, statement) plus AES-GCM overhead.
+        validSealed(data.data, 400000) &&
         data.updatedAt is string && data.updatedAt.size() <= 40;
     }
 
     match /reports/{userId} {
       allow get: if isGoogleOwner(userId);
       allow list: if false;
-      allow create: if isGoogleOwner(userId) && validEncryptedReport(request.resource.data);
-      allow update: if isGoogleOwner(userId) && validEncryptedReport(request.resource.data);
+      allow create: if isGoogleOwner(userId) && validEnvelope(request.resource.data);
+      allow update: if isGoogleOwner(userId) && validEnvelope(request.resource.data);
       allow delete: if isGoogleOwner(userId);
     }
 

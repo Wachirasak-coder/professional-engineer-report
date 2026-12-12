@@ -1,0 +1,14 @@
+.vault-card h1{display:flex;align-items:center;gap:10px}
+.vault-field{display:grid;gap:6px;margin-top:14px;text-align:left}
+.vault-field span{font-size:13px;color:#547c7e}
+.vault-field input{border:1px solid #dceee9;border-radius:10px;padding:10px 12px;font-size:15px;color:#31575d}
+.vault-logout{margin-top:10px;color:#8a9a9b}
+.vault-recovery-key{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f1faf7;border:1px dashed #9fcfc6;border-radius:12px;padding:16px;margin-top:16px}
+.vault-recovery-key code{font-size:17px;letter-spacing:1px;color:#148d87;word-break:break-all}
+.vault-ack{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:13px;color:#547c7e;text-align:left}
+.vault-modal{max-width:460px}
+.vault-settings-section{border-top:1px solid #eef5f3;padding-top:16px;margin-top:16px}
+.vault-settings-section:first-child{border-top:none;padding-top:0;margin-top:0}
+.vault-settings-section h3{margin:0 0 8px;font-size:15px;color:#31575d}
+.vault-settings-section p{font-size:13px;color:#6c898a;margin:0 0 10px}
+.vault-success{color:#1f8a5f!important}
