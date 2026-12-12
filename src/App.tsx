@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, BriefcaseBusiness, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardList, Download, FileText, GraduationCap, KeyRound, LayoutDashboard, LogIn, LogOut, Menu, Plus, Save, ShieldCheck, Sparkles, Trash2, UserRound, X } from 'lucide-react';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableCell, TableRow, WidthType } from 'docx';
-import type { User } from 'firebase/auth';
-import { cloudEnabled, loadEnvelope, login, logout, recordExport, registerUser, saveEnvelope, watchUser } from './firebase';
+import { cloudEnabled, loadEnvelope, login, logout, recordExport, registerUser, saveEnvelope, watchUser, type AppUser } from './supabase';
 import { createEnvelope, decryptData, encryptData, regenerateRecoveryKey, rewrapWithPassphrase, unlockWithPassphrase, unlockWithRecoveryKey, type Envelope } from './crypto';
 import { VaultGate, VaultRecoveryKeyDisplay, VaultSettingsModal } from './Vault';
 import { emptyReport, emptyWork, LEVELS, requiresStatement, type Level, type Profile, type Report, type Work } from './data';
@@ -36,7 +35,7 @@ async function exportWord(report:Report, section:'profile'|'works'|'statement'|'
   const blob=await Packer.toBlob(doc); const url=URL.createObjectURL(blob); const a=document.createElement('a');a.href=url;a.download=`${section==='all'?'เอกสารเลื่อนระดับ':section==='works'?'บัญชีผลงาน':section==='profile'?'ประวัติ':'คำแถลงความสามารถ'}-${report.profile.name||'ฉบับร่าง'}.docx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function App() {
-  const [report,setReport]=useState<Report>(()=>demoMode?readLocal():emptyReport()); const [page,setPage]=useState<Page>('overview'); const [selectedWork,setSelectedWork]=useState<string|null>(null); const [user,setUser]=useState<User|null>(null); const [authReady,setAuthReady]=useState(!cloudEnabled); const [cloudLoaded,setCloudLoaded]=useState(false); const [status,setStatus]=useState(demoMode?'โหมดทดสอบในเครื่อง':'กำลังตรวจสอบบัญชี'); const [menuOpen,setMenuOpen]=useState(false);
+  const [report,setReport]=useState<Report>(()=>demoMode?readLocal():emptyReport()); const [page,setPage]=useState<Page>('overview'); const [selectedWork,setSelectedWork]=useState<string|null>(null); const [user,setUser]=useState<AppUser|null>(null); const [authReady,setAuthReady]=useState(!cloudEnabled); const [cloudLoaded,setCloudLoaded]=useState(false); const [status,setStatus]=useState(demoMode?'โหมดทดสอบในเครื่อง':'กำลังตรวจสอบบัญชี'); const [menuOpen,setMenuOpen]=useState(false);
   const [envelope,setEnvelope]=useState<Envelope|null>(null); const [vaultKey,setVaultKey]=useState<CryptoKey|null>(null); const [newRecoveryKey,setNewRecoveryKey]=useState<string|null>(null); const [vaultSettingsOpen,setVaultSettingsOpen]=useState(false);
   const update=(patch:Partial<Report>)=>setReport(prev=>({...prev,...patch,updatedAt:new Date().toISOString()}));
   useEffect(()=>{if(demoMode)localStorage.setItem(STORAGE,JSON.stringify(report));},[report]);
@@ -141,7 +140,7 @@ export function App() {
   const signIn=async()=>{try{await login();}catch(error){setStatus(error instanceof Error?error.message:'เข้าสู่ระบบไม่สำเร็จ');}};
   const downloadSection=async(section:'profile'|'works'|'statement'|'all')=>{try{await exportWord(report,section);void recordExport(section).catch(()=>{});}catch{setStatus('สร้างไฟล์ Word ไม่สำเร็จ กรุณาลองอีกครั้ง');}};
   const tabs=navigation.filter(item=>item.id!=='statement'||requiresStatement(report.level));
-  if(!cloudEnabled&&!demoMode)return <main className="access-page"><div className="access-card"><h1>ยังไม่ได้เปิดใช้งานระบบบัญชี</h1><p>ผู้ดูแลต้องตั้งค่า Firebase และ Google Login ก่อนเปิดให้กรอกเอกสาร</p></div></main>;
+  if(!cloudEnabled&&!demoMode)return <main className="access-page"><div className="access-card"><h1>ยังไม่ได้เปิดใช้งานระบบบัญชี</h1><p>ผู้ดูแลต้องตั้งค่า Supabase และ Google Login ก่อนเปิดให้กรอกเอกสาร</p></div></main>;
   if(cloudEnabled&&!authReady)return <main className="access-page"><div className="access-card"><p>กำลังตรวจสอบบัญชี Google…</p></div></main>;
   if(cloudEnabled&&!user)return <main className="access-page"><div className="access-card"><div className="kicker">ELECTRICALENGINEERNO.1</div><h1>วิศวกรพร้อม</h1><p>เข้าสู่ระบบด้วย Google เพื่อจัดทำเอกสารของคุณโดยไม่มีค่าใช้จ่าย เอกสารแต่ละบัญชีแยกจากกัน</p><button className="primary" onClick={signIn}><LogIn size={18}/> เข้าสู่ระบบ Google</button>{status!=='เข้าสู่ระบบด้วย Google เพื่อใช้งาน'&&<p className="access-error" role="alert">{status}</p>}</div></main>;
   if(cloudEnabled&&adminRoute)return <AdminPage user={user!}/>;

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
-import { getAdminStats, logout } from './firebase';
+import { getAdminStats, logout, type AppUser } from './supabase';
 import './access.css';
 
-export function AdminPage({ user }: { user: User }) {
+export function AdminPage({ user }: { user: AppUser }) {
   const [stats, setStats] = useState<{ users: number; exports: number } | null>(null);
   const [error, setError] = useState('');
 
