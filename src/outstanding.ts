@@ -17,7 +17,7 @@ export const OUTSTANDING_SECTIONS = [
   {key:'references',title:'เอกสารอ้างอิง',pages:1,guide:`ระบุชื่อ ปี ฉบับ และเลขข้อที่ใช้จริง เช่น ${STANDARD}`},
 ] as const;
 export type OutstandingKey = typeof OUTSTANDING_SECTIONS[number]['key'];
-export const createOutstanding = ():OutstandingReport => ({id:crypto.randomUUID(),workId:'',sections:{},evidence:'',updatedAt:new Date().toISOString()});
+export const createOutstanding = ():OutstandingReport => ({id:crypto.randomUUID(),workId:'',sections:{},evidence:'',checkedPageCount:0,updatedAt:new Date().toISOString()});
 export const reportTextLength = (report:OutstandingReport) => OUTSTANDING_SECTIONS.reduce((sum,section)=>sum+(report.sections[section.key]||'').trim().length,0)+(report.evidence||'').trim().length;
 export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTIONS.filter(section=>(report.sections[section.key]||'').trim().length>=150).length;
 

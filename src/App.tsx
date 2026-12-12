@@ -38,7 +38,7 @@ export function App() {
   const validWorks=report.works.filter(w=>w.title.trim()&&w.role.trim()&&w.scope.trim());
   const profileDone=Boolean(report.profile.name.trim()&&report.profile.license.trim()&&report.profile.education.trim()&&report.profile.experience.trim());
   const statementDone=!requiresStatement(report.level)||report.statement.trim().length>=100;
-  const outstandingDone=report.outstandingReports.length===2&&report.outstandingReports.every(item=>item.workId&&completedSections(item)===12);
+  const outstandingDone=report.outstandingReports.length===2&&report.outstandingReports.every(item=>item.workId&&completedSections(item)===12&&item.checkedPageCount>=40);
   const ready=profileDone&&validWorks.length>=10&&outstandingDone&&statementDone;
   const progress=Math.round((Number(profileDone)+Math.min(validWorks.length/10,1)+Number(outstandingDone)+Number(statementDone))/4*100);
   const active=useMemo(()=>report.works.find(w=>w.id===selectedWork),[report.works,selectedWork]);
