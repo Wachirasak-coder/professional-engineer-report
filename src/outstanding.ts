@@ -1,46 +1,47 @@
 import type { OutstandingReport, Profile, Work, Level } from './data';
 import { STANDARD } from './data';
-import { AlignmentType, Document, Footer, Header, HeadingLevel, PageNumber, Packer, Paragraph, TextRun } from 'docx';
+import { AlignmentType, Document, Footer, Header, HeadingLevel, PageNumber, Packer, Paragraph, TableOfContents, TextRun } from 'docx';
 
 export const OUTSTANDING_SECTIONS = [
   {key:'preface',title:'คำนำ',pages:1,guide:'อธิบายวัตถุประสงค์การยื่นระดับ ภาพรวมโครงการ และบทบาทส่วนตัว'},
   {key:'acknowledgements',title:'กิตติกรรมประกาศ',pages:1,guide:'ระบุผู้สนับสนุนข้อมูลหรือทีมงานตามความเหมาะสม (ไม่บังคับ)'},
-  {key:'introduction',title:'บทนำและข้อมูลโครงการ',pages:4,guide:'ชื่อโครงการ สถานที่ ขนาด มูลค่า ระยะเวลา ตำแหน่ง และอำนาจหน้าที่'},
-  {key:'scope',title:'ลักษณะและขอบเขตงานวิศวกรรม',pages:4,guide:'ระบุระบบไฟฟ้า ขอบเขต ปัญหา ข้อจำกัด และตัวแปรที่ใช้วิเคราะห์'},
-  {key:'objectives',title:'วัตถุประสงค์และเกณฑ์ความสำเร็จ',pages:2,guide:'กำหนดเป้าหมายและตัวชี้วัดพร้อมหน่วย เช่น kW, kVA, %, บาท'},
-  {key:'sources',title:'เอกสารและข้อเท็จจริง',pages:4,guide:'ระบุแหล่งข้อมูล แบบ แผนผัง ข้อมูลวัด และการตรวจสอบความถูกต้อง'},
-  {key:'principles',title:'หลักการทางวิศวกรรมและทางเลือก',pages:8,guide:'อธิบายวิธีคำนวณ สมมติฐาน มาตรฐาน ทางเลือกอย่างน้อยสองแบบ และเหตุผลที่เลือก'},
-  {key:'implementation',title:'การดำเนินงานและบทบาทของผู้เสนอ',pages:5,guide:'ลำดับการทำงาน การประสานงาน การควบคุมคุณภาพ และการตัดสินใจด้วยตนเอง'},
-  {key:'results',title:'ผลลัพธ์ทางวิศวกรรม',pages:5,guide:'แสดงค่าเริ่มต้น วิธีคำนวณ ผลลัพธ์ หน่วย และเอกสารหลักฐานที่ตรวจสอบได้'},
-  {key:'impact',title:'การประเมินผลและผลกระทบ',pages:3,guide:'เทียบผลจริงกับเป้าหมาย วิเคราะห์ความปลอดภัย ต้นทุน พลังงาน สังคม สิ่งแวดล้อม'},
-  {key:'conclusion',title:'บทสรุปและบทเรียน',pages:2,guide:'สรุปความสำเร็จ ปัญหาที่แก้ไข ความรับผิดชอบ และบทเรียนวิชาชีพ'},
+  {key:'introduction',title:'บทนำ',pages:4,guide:'อธิบายลักษณะ ขนาด ความสำคัญ รายละเอียดโครงการ ตำแหน่ง อำนาจ หน้าที่ และการมีส่วนร่วมบริหารจัดการงานวิศวกรรม'},
+  {key:'scope',title:'ลักษณะและขอบเขตของงานทางวิศวกรรมดีเด่น',pages:4,guide:'กำหนดขอบเขตปัญหา งาน เงื่อนไข และตัวแปรในระบบที่ใช้วิเคราะห์หาผลลัพธ์'},
+  {key:'objectives',title:'วัตถุประสงค์',pages:2,guide:'กำหนดเป้าหมายความสำเร็จและตัวชี้วัดพร้อมหน่วย เช่น kW, kVA, %, บาท'},
+  {key:'sources',title:'การสืบค้นทางเอกสารและข้อเท็จจริง',pages:4,guide:'อธิบายการวิเคราะห์และยืนยันปัญหา วิธีและผลการสืบค้นข้อมูลก่อนนำไปแก้ไข'},
+  {key:'principles',title:'หลักการทางวิศวกรรม แนวทางการทำงาน และเลือกใช้วิธีการแก้ไขปัญหา',pages:8,guide:'อธิบายหลักการ วิธีการ ข้อกำหนด ขั้นตอน และการศึกษาเปรียบเทียบทางเลือกตามหลักวิชาการ'},
+  {key:'implementation',title:'รายละเอียดการดำเนินงาน (หัวข้อย่อยเพิ่มเติม)',pages:5,guide:'ลำดับการทำงาน การประสานงาน การควบคุมคุณภาพ และการตัดสินใจด้วยตนเอง'},
+  {key:'results',title:'ผลลัพธ์ของการแก้ไขปัญหาหรือการทำงานทางวิศวกรรม',pages:5,guide:'แจกแจงองค์ประกอบ เงื่อนไข ความสัมพันธ์เชิงคณิตศาสตร์ และผลการคำนวณพร้อมหน่วย'},
+  {key:'impact',title:'การประเมินผลลัพธ์และผลกระทบของการแก้ไขปัญหา',pages:3,guide:'อธิบายกระบวนการประเมินภายใต้เงื่อนไข เปรียบเทียบเป้าหมาย และผลการตัดสินใจแก้ปัญหา'},
+  {key:'conclusion',title:'บทสรุป',pages:2,guide:'สรุปองค์ความรู้ ผลสำเร็จ จุดเด่น อุปสรรค และการแก้ไขที่มีหลักฐานเชิงประจักษ์'},
   {key:'references',title:'เอกสารอ้างอิง',pages:1,guide:`ระบุชื่อ ปี ฉบับ และเลขข้อที่ใช้จริง เช่น ${STANDARD}`},
 ] as const;
 export type OutstandingKey = typeof OUTSTANDING_SECTIONS[number]['key'];
 export const createOutstanding = ():OutstandingReport => ({id:crypto.randomUUID(),workId:'',sections:{},evidence:'',checkedPageCount:0,updatedAt:new Date().toISOString()});
 export const reportTextLength = (report:OutstandingReport) => OUTSTANDING_SECTIONS.reduce((sum,section)=>sum+(report.sections[section.key]||'').trim().length,0)+(report.evidence||'').trim().length;
-export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTIONS.filter(section=>(report.sections[section.key]||'').trim().length>=150).length;
+export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTIONS.filter(section=>section.key==='acknowledgements'||(report.sections[section.key]||'').trim().length>=150).length;
 
 const run=(text:string,bold=false,size=32)=>new TextRun({text,font:'TH Sarabun New',size,bold});
 const para=(text:string,bold=false)=>new Paragraph({spacing:{after:160},children:[run(text||'[กรอกข้อมูล]',bold)]});
 export async function exportOutstanding(report:OutstandingReport,work:Work|undefined,profile:Profile,level:Level,index:number){
   const project=work?.title||'ยังไม่ระบุชื่อโครงการ';
   const heading=(text:string)=>new Paragraph({heading:HeadingLevel.HEADING_1,pageBreakBefore:true,spacing:{after:260},children:[run(text,true,36)]});
-  const children:Paragraph[]=[
+  const children:(Paragraph|TableOfContents)[]=[
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:2600,after:400},children:[run('รายงานผลงานวิศวกรรมดีเด่น',true,44)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:400},children:[run(`ผลงานที่ ${index+1}: ${project}`,true,36)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ประกอบการขอเลื่อนระดับ ${level}`,false,32)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ผู้เสนอ: ${profile.name||'[ชื่อ–นามสกุล]'}`,false,32)]}),
     new Paragraph({alignment:AlignmentType.CENTER,children:[run(`เลขใบอนุญาต: ${profile.license||'[เลขใบอนุญาต]'}`,false,32)]}),
-    heading('ข้อมูลเอกสารและสถานะ'),
-    para(`โครงการ: ${project}`),para(`เจ้าของโครงการ: ${work?.client||'[กรอกข้อมูล]'}`),para(`สถานที่: ${work?.location||'[กรอกข้อมูล]'}`),para(`ช่วงเวลา: ${work?.period||'[กรอกข้อมูล]'}`),para(`บทบาท: ${work?.role||'[กรอกข้อมูล]'}`),
-    para('สถานะ: ฉบับร่างสำหรับตรวจทาน — โปรดตรวจหลักฐาน ตัวเลข มาตรฐาน และข้อกำหนดล่าสุดก่อนยื่น'),
-    heading('สารบัญ'),
-    ...OUTSTANDING_SECTIONS.map((section,i)=>para(`${i+1}. ${section.title}`)),
   ];
-  OUTSTANDING_SECTIONS.forEach((section,i)=>{
-    children.push(heading(`${i+1}. ${section.title}`));
+  OUTSTANDING_SECTIONS.forEach((section)=>{
+    if(section.key==='acknowledgements'&&!(report.sections.acknowledgements||'').trim()) return;
+    if(section.key==='introduction') {
+      children.push(new Paragraph({pageBreakBefore:true,spacing:{after:260},children:[run('สารบัญ',true,36)]}));
+      children.push(new TableOfContents('สารบัญ', {hyperlink:true,headingStyleRange:'1-2'}));
+    }
+    children.push(section.key==='implementation' ? new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:240,after:160},children:[run(section.title,true,32)]}) : heading(section.title));
     const content=(report.sections[section.key]||'').trim();
+    if(section.key==='introduction') children.push(para(`โครงการ: ${project} | เจ้าของโครงการ: ${work?.client||'[กรอกข้อมูล]'} | สถานที่: ${work?.location||'[กรอกข้อมูล]'} | ช่วงเวลา: ${work?.period||'[กรอกข้อมูล]'}`));
     if(content) content.split(/\n\s*\n/).forEach(part=>children.push(para(part)));
     else children.push(para(`[กรอกข้อมูล: ${section.guide}]`));
   });
