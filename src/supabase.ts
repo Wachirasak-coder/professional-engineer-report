@@ -7,7 +7,7 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const cloudEnabled = Boolean(url && anonKey);
 const supabase = cloudEnabled ? createClient(url, anonKey) : null;
 
-/** Minimal user shape the UI needs — mirrors what firebase/auth's User used to provide. */
+/** Minimal user shape the UI needs. */
 export type AppUser = {
   uid: string;
   displayName: string | null;

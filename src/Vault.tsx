@@ -54,7 +54,7 @@ export function VaultGate({ hasEnvelope, onSetup, onUnlock, onRecover, onLogout 
     return <main className="access-page"><div className="access-card vault-card">
       <div className="kicker">เข้ารหัสเอกสารแบบ End-to-End</div>
       <h1><KeyRound size={22} /> ตั้งรหัสผ่านเข้ารหัสเอกสาร</h1>
-      <p>เอกสารของคุณจะถูกเข้ารหัสในเครื่องก่อนส่งขึ้นคลาวด์ ผู้ดูแลระบบหรือเจ้าของโปรเจกต์ Firebase จะไม่สามารถอ่านเนื้อหาได้ หากลืมรหัสผ่านนี้ ต้องใช้ Recovery Key เพื่อกู้คืน (จะแสดงให้บันทึกในขั้นตอนถัดไป)</p>
+      <p>เอกสารของคุณจะถูกเข้ารหัสในเครื่องก่อนส่งขึ้นคลาวด์ ผู้ดูแลระบบหรือเจ้าของฐานข้อมูลจะไม่สามารถอ่านเนื้อหาได้ หากลืมรหัสผ่านนี้ ต้องใช้ Recovery Key เพื่อกู้คืน (จะแสดงให้บันทึกในขั้นตอนถัดไป)</p>
       <PassphraseFields passphrase={passphrase} setPassphrase={setPassphrase} confirm={confirm} setConfirm={setConfirm} />
       {error && <p className="access-error" role="alert">{error}</p>}
       <button className="primary" disabled={busy} onClick={() => void submitSetup()}>{busy ? 'กำลังเข้ารหัส…' : 'สร้างรหัสผ่านและเริ่มใช้งาน'}</button>

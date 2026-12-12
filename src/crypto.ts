@@ -1,5 +1,5 @@
 // Client-side end-to-end encryption for report documents.
-// The server (Firestore) only ever stores ciphertext; neither the Firebase
+// The server (Postgres) only ever stores ciphertext; neither the database
 // project owner nor anyone with database access can read report content
 // without the user's passphrase or Recovery Key.
 //
