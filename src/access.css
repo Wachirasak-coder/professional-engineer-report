@@ -38,3 +38,16 @@
 .vault-link{display:block;border:0;background:none;color:#168d87;padding:6px 0;margin-top:12px;font-size:13px;text-decoration:underline}
 .recovery-key{display:block;background:#eef8f5;border:1px solid #bce4dc;border-radius:8px;padding:16px;overflow-wrap:anywhere;font-size:15px;color:#1b5553;user-select:all}
 .recovery-ack{display:flex;gap:9px;align-items:center;margin-top:18px;color:#31575d;font-size:13px}
+.privacy-note span{max-width:760px;line-height:1.7;text-align:left}
+.conflict-banner{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 20px;padding:16px 18px;border:1px solid #f0c9a0;border-radius:12px;background:#fff7ee;box-shadow:0 8px 22px #8a4d1416;color:#6b4220}
+.conflict-banner>div:first-child{flex:1;min-width:220px}
+.conflict-banner strong{font-size:15px}
+.conflict-banner p{margin:4px 0 0;font-size:13px;line-height:1.6}
+.conflict-actions{display:flex;gap:8px;flex-wrap:wrap}
+.data-panel{display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:24px;margin-top:20px}
+.data-panel>div{flex:1;min-width:240px}
+.data-panel h3{margin:0;font-size:16px;color:#31585d}
+.data-panel p{font-size:12px;line-height:1.7;color:#6c898a;margin:6px 0 0}
+.danger-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #e4b4b4;border-radius:8px;background:#fff;color:#ad5252;font-size:13px;font-weight:700;padding:11px 17px}
+.danger-button:hover{background:#fdf1f1}
+.danger-button:disabled,.conflict-actions button:disabled{opacity:.6}

@@ -45,16 +45,62 @@ export async function logout() {
   }
 }
 
-export async function loadCloud(uid: string): Promise<Report | null> {
-  if (!supabase) return null;
-  const { data, error } = await supabase.from('per_reports').select('report').eq('user_id', uid).maybeSingle();
-  if (error) throw error;
-  return (data?.report as Report | undefined) ?? null;
+export type CloudReport = { report: Report; updatedAt: string };
+
+export class SaveConflictError extends Error {
+  constructor() {
+    super('มีฉบับที่ใหม่กว่าบนคลาวด์');
+    this.name = 'SaveConflictError';
+  }
 }
 
-export async function saveCloud(uid: string, report: Report) {
+export async function loadCloud(uid: string): Promise<CloudReport | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('per_reports').select('report, updated_at').eq('user_id', uid).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { report: data.report as Report, updatedAt: data.updated_at as string };
+}
+
+export async function getCloudVersion(uid: string): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('per_reports').select('updated_at').eq('user_id', uid).maybeSingle();
+  if (error) throw error;
+  return (data?.updated_at as string | undefined) ?? null;
+}
+
+// Saves only when the cloud copy is still the version this page loaded (baseVersion).
+// Returns the new version, or throws SaveConflictError when another device or tab saved first.
+export async function saveCloud(uid: string, report: Report, baseVersion: string | null): Promise<string> {
   if (!supabase) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
-  const { error } = await supabase.from('per_reports').upsert({ user_id: uid, report, updated_at: new Date().toISOString() });
+  const updated_at = new Date().toISOString();
+  if (baseVersion === null) {
+    const { data, error } = await supabase.from('per_reports').insert({ user_id: uid, report, updated_at }).select('updated_at').single();
+    if (error) {
+      if (error.code === '23505') throw new SaveConflictError();
+      throw error;
+    }
+    return data.updated_at as string;
+  }
+  const { data, error } = await supabase.from('per_reports').update({ report, updated_at }).eq('user_id', uid).eq('updated_at', baseVersion).select('updated_at');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new SaveConflictError();
+  return data[0].updated_at as string;
+}
+
+// Replaces whatever is in the cloud with this page's copy. Used only after the user chooses to overwrite.
+export async function overwriteCloud(uid: string, report: Report): Promise<string> {
+  if (!supabase) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
+  const { data, error } = await supabase.from('per_reports').upsert({ user_id: uid, report, updated_at: new Date().toISOString() }).select('updated_at').single();
+  if (error) throw error;
+  return data.updated_at as string;
+}
+
+// Removes this app's data for the signed-in user (report and usage records). The Google sign-in itself is kept,
+// because the same sign-in is shared with other apps on this Supabase project.
+export async function deleteMyData() {
+  if (!supabase) throw new Error('ยังไม่ได้ตั้งค่า Supabase');
+  const { error } = await supabase.rpc('professional_report_delete_my_data');
   if (error) throw error;
 }
 
