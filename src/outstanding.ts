@@ -1,7 +1,8 @@
 import type { OutstandingReport, Profile, Work, Level } from './data';
 import { STANDARD } from './data';
 import { WORK_TYPES } from './work-types';
-import { AlignmentType, Document, Footer, Header, HeadingLevel, PageNumber, Packer, Paragraph, TableOfContents, TextRun } from 'docx';
+import { AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, HeightRule, PageNumber, Packer, Paragraph, Table, TableCell, TableOfContents, TableRow, TextRun, VerticalAlign, WidthType } from 'docx';
+import { figureNumbers } from './figures';
 
 export const OUTSTANDING_SECTIONS = [
   {key:'preface',title:'คำนำ',pages:1,guide:'อธิบายวัตถุประสงค์การยื่นระดับ ภาพรวมโครงการ และบทบาทส่วนตัว'},
@@ -39,10 +40,17 @@ export const completedSections = (report:OutstandingReport) => OUTSTANDING_SECTI
 
 const run=(text:string,bold=false,size=32)=>new TextRun({text,font:'TH Sarabun New',size,bold});
 const para=(text:string,bold=false)=>new Paragraph({spacing:{after:160},children:[run(text||'[กรอกข้อมูล]',bold)]});
+// A dashed box about 8 cm tall marks where the applicant pastes the picture in Word, followed by its numbered caption.
+const dashed={style:BorderStyle.DASHED,size:8,color:'7FA9A6'};
+const figureBox=(number:number,caption:string)=>[
+  new Table({width:{size:8765,type:WidthType.DXA},rows:[new TableRow({height:{value:4500,rule:HeightRule.ATLEAST},children:[new TableCell({verticalAlign:VerticalAlign.CENTER,borders:{top:dashed,bottom:dashed,left:dashed,right:dashed},children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:`[แทรกรูปที่ ${number} ตรงนี้ แล้วลบกรอบนี้ออก]`,font:'TH Sarabun New',size:28,color:'7FA9A6'})]})]})]})]}),
+  new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:240},children:[run(`รูปที่ ${number} `,true),run(caption.trim()||'[คำบรรยายรูป]')]}),
+];
 export async function exportOutstanding(report:OutstandingReport,work:Work|undefined,profile:Profile,level:Level,index:number){
   const project=work?.title||'ยังไม่ระบุชื่อโครงการ';
   const heading=(text:string)=>new Paragraph({heading:HeadingLevel.HEADING_1,pageBreakBefore:true,spacing:{after:260},children:[run(text,true,36)]});
-  const children:(Paragraph|TableOfContents)[]=[
+  const numbers=figureNumbers(report);
+  const children:(Paragraph|TableOfContents|Table)[]=[
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:2600,after:400},children:[run('รายงานผลงานวิศวกรรมดีเด่น',true,44)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:400},children:[run(`ผลงานที่ ${index+1}: ${project}`,true,36)]}),
     new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:300},children:[run(`ประกอบการขอเลื่อนระดับ ${level}`,false,32)]}),
@@ -66,6 +74,7 @@ export async function exportOutstanding(report:OutstandingReport,work:Work|undef
       if(value) value.split(/\n\s*\n/).forEach(part=>children.push(para(part)));
       else children.push(para(`[กรอกข้อมูล: ${label}]`));
     });
+    (report.figures||[]).filter(figure=>figure.section===section.key).forEach(figure=>children.push(...figureBox(numbers.get(figure.id)||0,figure.caption)));
   });
   children.push(heading('ภาคผนวก: ทะเบียนหลักฐาน'));
   const evidence=(report.evidence||'').trim();
