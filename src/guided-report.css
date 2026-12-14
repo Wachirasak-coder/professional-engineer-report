@@ -1,32 +1,32 @@
-.guided-fields{display:grid;gap:18px;margin:20px 0}.guided-fields label{display:grid;gap:7px;color:#31575d;font-size:13px}.guided-fields label textarea{min-height:125px}.legacy-label{display:block;color:#31575d;font-weight:700;font-size:13px;margin-bottom:8px}.chapter-editor>.legacy-label+textarea{min-height:140px}
-.writing-guide { margin: 1rem 0; border: 1px solid #b6dcd5; border-radius: .6rem; padding: .85rem 1rem; }
-.writing-guide summary { color: #19675e; cursor: pointer; font-weight: 700; }
-.writing-guide-note { color: #4e6b6a; font-size: .9rem; line-height: 1.65; }
+.guided-fields{display:grid;gap:18px;margin:20px 0}.guided-fields label{display:grid;gap:7px;color:#1e1f20;font-size:13px}.guided-fields label textarea{min-height:125px}.legacy-label{display:block;color:#1e1f20;font-weight:700;font-size:13px;margin-bottom:8px}.chapter-editor>.legacy-label+textarea{min-height:140px}
+.writing-guide { margin: 1rem 0; border: 1px solid #898c90; border-radius: .6rem; padding: .85rem 1rem; }
+.writing-guide summary { color: #1f1f1f; cursor: pointer; font-weight: 700; }
+.writing-guide-note { color: #434547; font-size: .9rem; line-height: 1.65; }
 .writing-guide dt { font-weight: 700; margin-top: .8rem; }
 .writing-guide dd { margin: .25rem 0 0; line-height: 1.65; }
-.writing-example { background: #eef8f5; border-left: 3px solid #45a89c; border-radius: .3rem; padding: .8rem 1rem; }
-.work-type-definition { color: #4e6b6a; font-size: 12px; line-height: 1.6; margin: -8px 4px 16px; }
+.writing-example { background: #eef2f8; border-left: 3px solid #0b57d0; border-radius: .3rem; padding: .8rem 1rem; }
+.work-type-definition { color: #434547; font-size: 12px; line-height: 1.6; margin: -8px 4px 16px; }
 .work-type-picker { display: grid; gap: 14px; }
-.work-type-picker strong { color: #31575d; font-size: 14px; }
+.work-type-picker strong { color: #1e1f20; font-size: 14px; }
 .work-type-options { display: flex; flex-wrap: wrap; gap: 10px; }
-.work-type-chip { border: 1px solid #b6dfe5; border-radius: 12px; background: #fff; color: #17677d; padding: 9px 15px; font: inherit; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
-.work-type-chip:hover { background: #f0fafb; border-color: #65c3d0; }
-.work-type-chip.selected { background: #e6f7f6; border-color: #0b9e9b; color: #087d7a; box-shadow: inset 0 0 0 1px #0b9e9b; }
-.work-type-chip:focus-visible { outline: 3px solid #7bd4da; outline-offset: 2px; }
+.work-type-chip { border: 1px solid #898c90; border-radius: 12px; background: #fff; color: #1f1f1f; padding: 9px 15px; font: inherit; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.work-type-chip:hover { background: #f1f5fa; border-color: #4285f4; }
+.work-type-chip.selected { background: #e8eef5; border-color: #0b57d0; color: #1f1f1f; box-shadow: inset 0 0 0 1px #0b57d0; }
+.work-type-chip:focus-visible { outline: 3px solid #4285f4; outline-offset: 2px; }
 .writing-insert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px !important; }
-.writing-insert-actions button { border: 1px solid #a8d9d3; border-radius: 7px; background: #fff; color: #17675f; padding: 6px 10px; font: inherit; cursor: pointer; }
-.writing-insert-actions button:hover:not(:disabled) { background: #eaf8f5; }
+.writing-insert-actions button { border: 1px solid #898c90; border-radius: 7px; background: #fff; color: #1f1f1f; padding: 6px 10px; font: inherit; cursor: pointer; }
+.writing-insert-actions button:hover:not(:disabled) { background: #ebf0f7; }
 .writing-insert-actions button:disabled { opacity: .5; cursor: not-allowed; }
-.writing-insert-actions small { flex-basis: 100%; color: #6c898a; font-size: 12px; }
-.writing-guide{position:sticky;top:12px;max-height:76vh;overflow:auto;margin:0;padding:12px;border:1px solid #dce9e7;border-radius:12px;background:#fff}
+.writing-insert-actions small { flex-basis: 100%; color: #636669; font-size: 12px; }
+.writing-guide{position:sticky;top:12px;max-height:76vh;overflow:auto;margin:0;padding:12px;border:1px solid #dbe4f0;border-radius:12px;background:#fff}
 .writing-guide-tabs{position:sticky;top:-12px;z-index:2;display:flex;gap:5px;padding:4px 0 10px;background:#fff}
-.writing-guide-tabs button{border:0;border-radius:5px;background:#f1f3f5;padding:7px 9px;color:#5e6a71;font:inherit;font-size:12px;cursor:pointer}
-.writing-guide-tabs button.active{background:#238f91;color:#fff;font-weight:700}
-.writing-guide-content{color:#52636a;font-size:13px;line-height:1.65}
-.writing-guide-content h3{margin:12px 0 5px;color:#31575d;font-size:14px}
+.writing-guide-tabs button{border:0;border-radius:5px;background:#eef2f8;padding:7px 9px;color:#434547;font:inherit;font-size:12px;cursor:pointer}
+.writing-guide-tabs button.active{background:#0b57d0;color:#fff;font-weight:700}
+.writing-guide-content{color:#434547;font-size:13px;line-height:1.65}
+.writing-guide-content h3{margin:12px 0 5px;color:#1e1f20;font-size:14px}
 .writing-guide-content p{margin:7px 0 10px}
-.writing-example-card{border:1px solid #cbd7dc;border-radius:5px;padding:10px;margin:9px 0;background:#fff}
-.writing-example-card p{margin:0 0 8px;color:#45565e}
-.writing-example-card button{border:0;background:transparent;color:#258a91;padding:2px 0;font:inherit;font-size:12px;cursor:pointer}
+.writing-example-card{border:1px solid #898c90;border-radius:5px;padding:10px;margin:9px 0;background:#fff}
+.writing-example-card p{margin:0 0 8px;color:#434547}
+.writing-example-card button{border:0;background:transparent;color:#0b57d0;padding:2px 0;font:inherit;font-size:12px;cursor:pointer}
 .writing-example-card button:disabled{opacity:.55;cursor:not-allowed}
-.writing-guide-hint{display:block;margin-top:9px;color:#829196;font-size:11px}
+.writing-guide-hint{display:block;margin-top:9px;color:#636669;font-size:11px}
