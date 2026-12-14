@@ -105,3 +105,12 @@ h1,h2,h3{font-weight:500;letter-spacing:0}
 .privacy-note{margin-top:32px;color:var(--text-2);font-size:13px}
 .privacy-note svg{flex-shrink:0;color:var(--text-2)}
 @media(max-width:470px){.login-hero,.preview-panel{padding:0}.preview-grid{grid-template-columns:1fr 1fr}.preview-feature p{display:none}}
+
+/* Fixes from visual check */
+.greeting h1{display:inline-block}
+.home-level{display:inline-flex}
+.work-type-picker{padding:18px 22px;margin-bottom:15px}
+.work-type-chip{border-radius:999px;font-size:13px;padding:8px 16px;border-color:var(--outline)}
+.work-type-chip.selected{background:var(--nav-active);color:var(--nav-active-text);box-shadow:none;border-color:var(--nav-active)}
+.report-meta select{background:var(--surface-2);border-color:transparent;border-radius:16px;padding:10px 14px}
+.report-add,.report-tabs button{border-radius:16px}
